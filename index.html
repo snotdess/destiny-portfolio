@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Destiny Okoro: AI-assisted developer, video editing specialist and gamer.">
+<title>Destiny Okoro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800;900&family=Manrope:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script>
+// Intro plays on every load; skipped for reduced motion and deep links (#work). ?intro forces it.
+(function(){var f=/[?&]intro\b/.test(location.search);
+if(!f&&(location.hash||matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('no-intro');})();
+</script>
+</head>
+<body>
+<div class="intro" id="intro">
+  <div class="intro-bg" aria-hidden="true"></div>
+  <canvas class="intro-fx" aria-hidden="true"></canvas>
+  <div class="intro-hud" aria-hidden="true">
+    <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+    <div class="intro-top"><span class="rec"><b></b>REC</span><span class="seq">SEQUENCE · destiny_okoro_v3</span><span class="intro-tc">00:00:00:00</span></div>
+    <div class="intro-bottom">
+      <div class="intro-status"><span class="intro-label">Loading media</span><span class="intro-pct">000%</span></div>
+      <div class="intro-bar"><i></i></div>
+    </div>
+  </div>
+  <button class="intro-skip" type="button">Skip intro</button>
+</div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="fallback-blob" aria-hidden="true"></div>
+<div class="cursor" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="#top"><i></i>DESTINY OKORO</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#about">About</a><a href="#timeline">Skills</a><a href="#work">Work</a><a href="#contact">Contact</a>
+    </nav>
+    <div class="tc" aria-label="Timecode">TC <b id="tc">00:00:00:00</b></div>
+  </div>
+</header>
+
+<div class="page" id="top">
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-inner">
+          <div class="eyebrow">Portfolio · 2026 · 24 fps</div>
+          <h1>
+            <span class="line"><span class="glitch" data-text="Destiny">Destiny</span></span>
+            <span class="line"><span class="glitch outline" data-text="Okoro">Okoro</span></span>
+          </h1>
+          <div class="role"><span class="pre">&gt;</span><span id="role">AI-assisted developer</span></div>
+          <p class="lead">I build software with AI in the loop, cut video until every frame earns its place, and play games for the craft as much as the fun.</p>
+          <div class="ctas">
+            <a class="btn primary" href="#work">See the work <span aria-hidden="true">→</span></a>
+            <a class="btn ghost" href="#contact">Get in touch</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="reel" aria-hidden="true">
+      <div class="reel-track">
+        <span>Build <i></i> <em>Cut</em> <i></i> Render <i></i> <em>Play</em> <i></i> Ship <i></i> <em>Repeat</em> <i></i></span>
+        <span>Build <i></i> <em>Cut</em> <i></i> Render <i></i> <em>Play</em> <i></i> Ship <i></i> <em>Repeat</em> <i></i></span>
+      </div>
+    </div>
+
+    <section class="about" id="about">
+      <div class="wrap about-grid">
+        <div>
+          <span class="label">About</span>
+          <h2>Code, cuts and controllers.</h2>
+          <p>I'm <strong>Destiny Okoro</strong>. I work across three things that feed each other.</p>
+          <p>As an <strong>AI-assisted developer</strong>, I use AI tools to plan, write and debug real software faster, and I stay in charge of what ships.</p>
+          <p>As a <strong>video editing specialist</strong>, I care about pacing, rhythm and the cut that lands on the beat.</p>
+          <p>As a <strong>gamer</strong>, I've spent years learning what makes something feel good to use. That shows up in everything I build.</p>
+        </div>
+        <div class="stack" aria-label="Quick facts">
+          <div><span>Builds</span><span>Web apps &amp; tools</span></div>
+          <div><span>Edits</span><span>Short &amp; long-form video</span></div>
+          <div><span>Plays</span><span>Always</span></div>
+          <div><span>Status</span><span style="color:var(--ok)">● Open to projects</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="timeline">
+      <div class="wrap">
+        <span class="label">Skills</span>
+        <h2>Everything on one timeline.</h2>
+        <div class="suite">
+          <div class="suite-head">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span>SEQUENCE: destiny_okoro_v3.prproj</span>
+            <span>Scroll to scrub</span>
+          </div>
+          <div class="scroller">
+            <div class="tl" id="tl">
+              <div class="ruler">
+                <span>00:00</span><span>00:03</span><span>00:06</span><span>00:09</span><span>00:12</span><span>00:15</span><span>00:18</span><span>00:21</span>
+              </div>
+              <div class="track"><div class="track-name"><b>V1</b>Video</div>
+                <div class="lane">
+                  <div class="clip v" style="left:0;width:28%">Cutting &amp; pacing</div>
+                  <div class="clip v" style="left:29%;width:22%">Color grading</div>
+                  <div class="clip v" style="left:52%;width:26%">Motion &amp; titles</div>
+                  <div class="clip v" style="left:79%;width:21%">Sound sync</div>
+                </div>
+              </div>
+              <div class="track"><div class="track-name"><b>D1</b>Dev</div>
+                <div class="lane">
+                  <div class="clip d" style="left:6%;width:30%">AI-assisted builds</div>
+                  <div class="clip d" style="left:37%;width:24%">Debugging</div>
+                  <div class="clip d" style="left:62%;width:34%">Shipping web apps</div>
+                </div>
+              </div>
+              <div class="track"><div class="track-name"><b>G1</b>Gaming</div>
+                <div class="lane">
+                  <div class="clip g" style="left:12%;width:26%">Game feel</div>
+                  <div class="clip g" style="left:39%;width:30%">Strategy &amp; reflexes</div>
+                  <div class="clip g" style="left:70%;width:24%">Community</div>
+                </div>
+              </div>
+              <div class="playhead" id="playhead"></div>
+            </div>
+          </div>
+          <p class="suite-foot">Three tracks, one sequence. Each one makes the others better.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="work" id="work">
+      <div class="wrap">
+        <span class="label">Selected work</span>
+        <div class="work-grid">
+          <div>
+            <div class="pno">PROJECT 01</div>
+            <h3>Stock Control System</h3>
+            <p>An inventory app for keeping track of what's in stock, what's coming in and what's about to run out, so nobody gets caught with an empty shelf.</p>
+            <div class="tags"><span>Inventory</span><span>Web app</span><span>AI-assisted build</span></div>
+          </div>
+          <div class="stage">
+            <div class="window" id="win">
+              <div class="win-bar"><i></i><i></i><i></i><span>stock-control / dashboard</span><span class="sample">Sample data</span></div>
+              <div class="win-body">
+                <div class="kpis">
+                  <div class="kpi"><small>Items</small><b>248</b></div>
+                  <div class="kpi"><small>Low stock</small><b style="color:var(--warn)">12</b></div>
+                  <div class="kpi"><small>Out</small><b style="color:var(--hot)">3</b></div>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>SKU</th><th>Item</th><th class="num">Qty</th><th>Level</th><th>Status</th></tr></thead>
+                    <tbody>
+                      <tr><td>SK-1042</td><td>USB-C cable 1m</td><td class="num">164</td><td><div class="bar"><i style="width:82%"></i></div></td><td><span class="pill ok">In stock</span></td></tr>
+                      <tr><td>SK-2210</td><td>Wireless mouse</td><td class="num">9</td><td><div class="bar"><i style="width:18%"></i></div></td><td><span class="pill low">Low</span></td></tr>
+                      <tr><td>SK-3307</td><td>HDMI adapter</td><td class="num">57</td><td><div class="bar"><i style="width:57%"></i></div></td><td><span class="pill ok">In stock</span></td></tr>
+                      <tr><td>SK-4158</td><td>Laptop stand</td><td class="num">0</td><td><div class="bar"><i style="width:0"></i></div></td><td><span class="pill out">Out</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="work-grid flip">
+          <div>
+            <div class="pno">PROJECT 02</div>
+            <h3>Tally</h3>
+            <p>A habit tracker that looks and feels like a dot-grid bullet journal. Plan habits for certain days, cross them off with an ink X, keep streaks as tally marks, and see your week and months at a glance. On wide screens every tab opens as a two-page spread; on phones it folds down to one page.</p>
+            <div class="tags"><span>Habit tracker</span><span>React</span><span>Vite</span><span>Tailwind CSS</span></div>
+            <div class="project-links">
+              <a class="btn primary" href="https://tally-nine-eta.vercel.app" target="_blank" rel="noopener">Visit site <span aria-hidden="true">↗</span></a>
+              <a class="btn ghost" href="https://github.com/snotdess/tally" target="_blank" rel="noopener">View code <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <div class="stage">
+            <a class="window shot" href="https://tally-nine-eta.vercel.app" target="_blank" rel="noopener" data-tilt="left" aria-label="Open Tally in a new tab">
+              <div class="win-bar"><i></i><i></i><i></i><span>tally-nine-eta.vercel.app</span><span class="sample">Live</span></div>
+              <img src="images/projects/tally-today.jpg" width="2136" height="1600" loading="lazy" alt="Tally's Today page: a dot-grid notebook spread listing today's habits with tally-mark streaks beside a week-at-a-glance page.">
+            </a>
+          </div>
+        </div>
+
+        <div class="work-grid">
+          <div>
+            <div class="pno">PROJECT 03</div>
+            <h3>Kinred</h3>
+            <p>A blood donor matching platform built for Nigeria. Families post an urgent request in under a minute, and Kinred routes it only to eligible donors: a compatible blood group, in the same state, and past the 90-day rest period. Donors pledge in one tap, families confirm each unit received, and contact details stay private until a donor commits to help.</p>
+            <div class="tags"><span>Healthcare</span><span>Built for Nigeria</span><span>React</span><span>Vite</span><span>Tailwind CSS</span></div>
+            <div class="project-links">
+              <a class="btn primary" href="https://kinred-682j.vercel.app" target="_blank" rel="noopener">Visit site <span aria-hidden="true">↗</span></a>
+              <a class="btn ghost" href="https://github.com/snotdess/kinred" target="_blank" rel="noopener">View code <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <div class="stage">
+            <a class="window shot" href="https://kinred-682j.vercel.app" target="_blank" rel="noopener" aria-label="Open Kinred in a new tab">
+              <div class="win-bar"><i></i><i></i><i></i><span>kinred-682j.vercel.app</span><span class="sample">Live</span></div>
+              <img src="images/projects/kinred-home.jpg" width="2160" height="1350" loading="lazy" alt="Kinred's home page: a sky-blue hero reading 'Find blood donors near you, fast' with floating red blood cells and buttons to request blood or become a donor.">
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="contact" id="contact">
+      <div class="wrap">
+        <span class="label">Contact</span>
+        <h2>Let's make something <span>unreal.</span></h2>
+        <p>A web app, a video edit, or a collab. Drop me an email.</p>
+        <div class="email-row">
+          <a class="email" id="email" href="mailto:okorodestiny26@gmail.com">okorodestiny26@gmail.com</a>
+          <button class="btn ghost" id="copy" type="button">Copy email</button>
+        </div>
+        <div class="socials">
+          <a class="social" href="https://www.tiktok.com/@soulisnotreal" target="_blank" rel="noopener"><span>TikTok</span>@Soulisnotreal <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap"><span>© 2026 Destiny Okoro</span><span>Rendered live in WebGL</span></div></footer>
+</div>
+
+<script src="js/intro.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
