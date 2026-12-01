@@ -104,6 +104,11 @@ h2{font-family:var(--font-display);font-weight:800;font-size:var(--step-2);line-
 .suite-head .dots i:first-child{background:var(--hot)}
 .scroller{overflow-x:auto;padding-bottom:6px}
 .tl{position:relative;min-width:680px}
+/* Narrow screens: the sequence pans under a centred playhead as the page scrolls (set from main.js via --pan),
+   while the track headers stay put, like an editor's "follow playhead". */
+.scroller.follow{overflow:hidden}
+.scroller.follow .tl{transform:translate3d(calc(var(--pan,0) * -1px),0,0);will-change:transform}
+.scroller.follow .track-name{position:relative;z-index:2;transform:translate3d(calc(var(--pan,0) * 1px),0,0);--hdr:rgb(16,14,28);background:var(--hdr);box-shadow:12px 0 0 var(--hdr),0 -5px 0 var(--hdr),0 5px 0 var(--hdr),12px -5px 0 var(--hdr),12px 5px 0 var(--hdr);align-self:stretch;display:flex;flex-direction:column;justify-content:center}
 .ruler{display:grid;grid-template-columns:repeat(8,1fr);margin-left:92px;font-family:var(--font-mono);font-size:.68rem;color:var(--muted);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px}
 .ruler span{border-left:1px solid var(--line);padding-left:6px}
 .track{display:grid;grid-template-columns:80px 1fr;gap:12px;align-items:center;margin-bottom:10px}

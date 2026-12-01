@@ -125,11 +125,23 @@ const GALAXY_VIDEOS = [
   // The timeline's width is read once (and on resize), not on every scroll update: reading layout
   // in the middle of scroll animations forces the browser to recalculate the page each time.
   const tl = document.getElementById('tl');
-  let tlWidth = tl.clientWidth;
-  addEventListener('resize', ()=>{ tlWidth = tl.clientWidth; });
+  const scroller = tl.parentElement;
+  // When the sequence is wider than its window (phones), it follows the playhead: the timeline pans so the
+  // playhead stays centred while the page scrolls, instead of making the visitor swipe sideways.
+  let tlWidth, viewW, follow = false, lastP = 0;
+  function measureTl(){
+    scroller.classList.remove('follow'); tl.style.setProperty('--pan', 0);
+    tlWidth = tl.clientWidth; viewW = scroller.clientWidth;
+    follow = !!(window.gsap && window.ScrollTrigger) && tlWidth > viewW + 1;
+    scroller.classList.toggle('follow', follow);
+  }
+  measureTl();
+  addEventListener('resize', ()=>{ measureTl(); setPlayhead(lastP); });
   function setPlayhead(p){
-    const laneStart = 92, w = tlWidth - laneStart;
-    playhead.style.left = (laneStart + w*p) + 'px';
+    lastP = p;
+    const laneStart = 92, w = tlWidth - laneStart, x = laneStart + w*p;
+    playhead.style.left = x + 'px';
+    if(follow) tl.style.setProperty('--pan', Math.max(0, Math.min(tlWidth - viewW, x - viewW/2)).toFixed(1));
     clips.forEach(c=>{
       const l = parseFloat(c.style.left)/100, wd = parseFloat(c.style.width)/100;
       c.classList.toggle('live', p>=l && p<=l+wd);
