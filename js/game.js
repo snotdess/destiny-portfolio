@@ -1,8 +1,12 @@
 /* ===== Cut on the Beat =====
    A small rhythm game that lives in the Project 01 window.
-   A timeline scrolls under a fixed playhead while a beat plays; press any key, click or tap
+   A timeline scrolls under a fixed playhead while a real recording plays; press any key, click or tap
    as each cut marker crosses the playhead.
-   - The music is synthesized live with the Web Audio API (no audio files), so it costs nothing to load.
+   - Two public-domain recordings (Musopen): Offenbach's Can-Can (easy) and Grieg's In the Hall of the
+     Mountain King (hard, and it keeps speeding up). Each file is trimmed to the section that is played,
+     and only downloaded when the visitor picks that song.
+   - The charts were built offline from the recordings themselves: Can-Can from its beat grid, Mountain
+     King from its note attacks, so the cuts follow the music as it accelerates.
    - Timing is judged against the audio clock (not the screen), corrected for the device's output
      latency and for how long the input event took to arrive.
    - It only listens to the keyboard while a round is running, pauses itself if the visitor scrolls
@@ -21,37 +25,37 @@
   const C = {hot:'#ff3d7f', ice:'#38e1ff', vio:'#8a5cff', fg:'#eeeaf6', muted:'#9d98b6', ok:'#3ddc97', warn:'#ffb547', bg:'#0b0a16'};
   const CLIPC = [C.hot, C.ice, C.vio];
 
-  /* ----- the chart: one bar of count-in, then 16 bars that get busier ----- */
-  const BPM = 112, SPB = 60/BPM, COUNT = 4;
-  const BARS = [[0,2],[0,1,2,3],[0,2],[0,1,2,3],[0,2,3],[0,1,2,3],[0,1,2,2.5,3],[0,1,2,3],
-                [0,1.5,2,3],[0,.5,1,2,3],[0,2,3],[0,1.5,3],[0,1,2,2.5,3],[0,.5,1,1.5,2,3],[0,1.5,2,3],[0,1,2,3]];
-  const NOTE_T = [];
-  BARS.forEach((p, bar)=>p.forEach(o=>NOTE_T.push((COUNT + bar*4 + o)*SPB)));
-  NOTE_T.push((COUNT + BARS.length*4)*SPB);          // final downbeat
-  const END = NOTE_T[NOTE_T.length - 1] + 1.6;
-  const TOTAL_BEATS = COUNT + BARS.length*4 + 1;
-  const PENTA = [220, 261.63, 293.66, 329.63, 392, 440, 523.25];   // A minor pentatonic
-  const MEL = NOTE_T.map((t, i)=>PENTA[[0,2,4,3,5,4,2,1][i % 8] + (Math.floor(i/16) % 2)]);
-  const ROOTS = [110, 87.31, 130.81, 98];             // A, F, C, G
+  /* ----- the songs. Note times are in ms from the start of each trimmed file, as the onset detector
+     stamped them; it reads an attack ~33 ms early (measured with a synthetic click), so that's added back. ----- */
+  const ms = s=>s.split(',').map(v=>v/1000 + .033);
+  const SONGS = [
+    {id:'cancan', name:'Can-Can', by:'Offenbach', level:'Easy', file:'audio/can-can.mp3', ci:.5,
+     notes:ms('3084,3572,4081,4590,5089,5588,6097,6616,7124,7643,8162,8681,9180,9679,10177,10666,11135,11604,12083,12552,13061,13580,14099,14607,15126,15635,16134,16633,17152,17670,18189,18698,19217,19726,20235,20743,21202,21671,22140,22619,23118,23637,24146,24645,25153,25662,26161,26640,27119,27608,28127,28635,29144,29623,30112,30611,31110,31599,32098,32577,33065,33544,34023,34512,35001,35490,35979,36468,36947,37445,37944,38433,38962,39471,39970,40479,40987,41516,42045,42554,43043,43532,44021,44509,45018,45517,46016,46525,47034,47513')},
+    {id:'mountain', name:'Mountain King', by:'Grieg', level:'Hard', file:'audio/mountain-king.mp3', ci:.56,
+     notes:ms('3290,3510,3721,4120,4538,4778,4968,5147,5356,5575,5775,5984,6234,6593,7042,7391,7602,7850,8159,8400,8608,8909,9177,9676,10035,10394,10823,11164,11572,11912,12340,12700,13069,13407,13837,14136,14555,14894,15323,15612,16121,16301,16721,17030,17219,17448,17758,18246,18477,18956,19204,19424,19724,19914,20322,20602,20911,21301,21709,21978,22358,22697,23066,23376,23804,24103,24602,24802,25171,25501,25840,26179,26429,26828,27186,27505,27846,28124,28554,28813,29153,29471,29850,30159,30510,30828,31188,31486,31896,32156,32534,32834,33373,33831,34111,34430,34750,35179,35447,35798,36046,36406,36706,37064,37313,37563,37962,38262,38611,38980,39259,39598,39897,40147,40507,40865,41125,41514,41744,42133,42363,42741,42980,43240,43569,43750,44158,44478,44757,44937,45336,46223,46492,47192,47441,48199,48478,48738,49008,49417,49695,50155,50403,51122,51352,52110,52539,52838,53307,53576,53836,54026,54286,55003,55203,55921,56161,56431,56680,56930,57179,57427,57677,59324,59574,59812,60062,60591,60901')}
+  ];
+  SONGS.forEach(s=>{ s.end = s.notes[s.notes.length - 1] + 2.2; s.buf = null; s.wave = null; });
+  let song = SONGS[0];
+  const first = ()=> song.notes[0];
 
-  const PERFECT = .05, GOOD = .105, WINDOW = .15;     // seconds either side of the beat
+  const PERFECT = .05, GOOD = .105, WINDOW = .15;     // seconds either side of the cut
   const GRADES = [[.92, 'Final Cut'], [.75, "Director's Cut"], [.55, 'Rough Cut'], [0, 'Needs a recut']];
 
   /* ----- state ----- */
-  let mode = 'idle';                                   // idle | play | paused | end
+  let mode = 'idle';                                   // idle | loading | play | paused | end
   let notes = [], next = 0, score = 0, combo = 0, maxCombo = 0, nPerfect = 0, nGood = 0, nMiss = 0;
   let pops = [], sparks = [], shake = 0, flash = 0;
-  let best = null;
-  try { best = JSON.parse(localStorage.getItem('cotb-best') || 'null'); } catch(e){}
+  let best = {};
+  try { const b = JSON.parse(localStorage.getItem('cotb-best') || '{}'); if(b && !('score' in b)) best = b; } catch(e){}
   function reset(){
-    notes = NOTE_T.map(t=>({t, r:null, at:0}));
+    notes = song.notes.map(t=>({t, r:null, at:0}));
     next = 0; score = 0; combo = 0; maxCombo = 0; nPerfect = 0; nGood = 0; nMiss = 0;
     pops = []; sparks = []; shake = 0; flash = 0;
   }
   reset();
 
   /* ----- audio ----- */
-  let ac = null, comp = null, bus = null, noiseBuf = null, t0 = 0;
+  let ac = null, comp = null, music = null, src = null, noiseBuf = null, t0 = 0;
   function audioInit(){
     if(ac) return true;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -66,6 +70,27 @@
   // song time as the visitor hears it right now
   const songT = ()=> ac ? ac.currentTime - t0 - latency() : 0;
 
+  // fetch + decode on demand, once per song; also boil the recording down to a waveform for the A1 track
+  function load(s){
+    if(s.buf) return Promise.resolve(s.buf);
+    if(s.loading) return s.loading;
+    const get = ()=>fetch(s.file).then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+    s.loading = get().catch(()=>new Promise(r=>setTimeout(r, 600)).then(get))     // one retry for a dropped connection
+      .then(b=>new Promise((ok, no)=>{ const p = ac.decodeAudioData(b, ok, no); if(p && p.catch) p.catch(no); }))
+      .then(buf=>{
+        const bin = Math.round(buf.sampleRate/40), n = Math.ceil(buf.length/bin), w = new Float32Array(n);
+        for(let c=0; c<buf.numberOfChannels; c++){
+          const d = buf.getChannelData(c);
+          for(let i=0; i<n; i++){ let m = 0; for(let j=i*bin, e=Math.min(d.length, j + bin); j<e; j += 4){ const v = d[j] < 0 ? -d[j] : d[j]; if(v > m) m = v; } if(m > w[i]) w[i] = m; }
+        }
+        let mx = 0; for(const v of w) if(v > mx) mx = v;
+        for(let i=0;i<n;i++) w[i] = Math.sqrt(w[i]/(mx || 1));     // sqrt so quiet passages still show
+        s.wave = w; s.buf = buf; return buf;
+      })
+      .finally(()=>{ s.loading = null; });
+    return s.loading;
+  }
+
   function env(node, t, peak, decay){
     const gn = ac.createGain();
     gn.gain.setValueAtTime(peak, t); gn.gain.exponentialRampToValueAtTime(.001, t + decay);
@@ -77,51 +102,64 @@
     s.connect(f); env(f, t, peak, decay).connect(out);
     s.start(t); s.stop(t + decay + .02);
   }
-  function tone(out, t, type, freq, peak, decay, freqEnd){
-    const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
-    if(freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t + decay*.5);
-    env(o, t, peak, decay).connect(out);
-    o.start(t); o.stop(t + decay + .02);
+  function snip(){ if(ac) noiseHit(comp, ac.currentTime, 'highpass', 3200, .8, .07, .035); }
+  function playSong(){
+    stopSong();
+    music = ac.createGain(); music.connect(ac.destination);
+    src = ac.createBufferSource(); src.buffer = song.buf; src.connect(music);
+    t0 = ac.currentTime + .12;
+    music.gain.setValueAtTime(0, t0); music.gain.linearRampToValueAtTime(.9, t0 + .25);
+    src.start(t0, 0);
   }
-  function bass(out, t, freq){
-    const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq;
-    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520; f.Q.value = 5;
-    o.connect(f); env(f, t, .2, .22).connect(out);
-    o.start(t); o.stop(t + .25);
+  function stopSong(fade){
+    if(!src) return;
+    const s = src, m = music; src = null; music = null;
+    try {
+      if(fade){ const t = ac.currentTime; m.gain.cancelScheduledValues(t); m.gain.setValueAtTime(m.gain.value, t); m.gain.linearRampToValueAtTime(0, t + fade); s.stop(t + fade + .05); }
+      else s.stop();
+    } catch(e){}
+    setTimeout(()=>m.disconnect(), ((fade || 0) + .2)*1000);
   }
-  function scheduleSong(){
-    if(bus) bus.disconnect();
-    bus = ac.createGain(); bus.gain.value = .5; bus.connect(comp);
-    t0 = ac.currentTime + .3;
-    for(let b=0; b<TOTAL_BEATS; b++){
-      const t = t0 + b*SPB;
-      if(b < COUNT){ tone(bus, t, 'square', b === 0 ? 1568 : 1175, .12, .06); continue; }
-      tone(bus, t, 'sine', 150, .9, .26, 45);                                   // kick
-      noiseHit(bus, t, 'highpass', 7500, .7, .12, .04);                          // hats
-      noiseHit(bus, t + SPB/2, 'highpass', 7500, .7, .2, .05);
-      if(b < TOTAL_BEATS - 1) bass(bus, t + SPB/2, ROOTS[Math.floor((b - COUNT)/4) % 4]);
-    }
-    NOTE_T.forEach((nt, i)=>{                                                   // every cut is audible
-      const t = t0 + nt, last = i === NOTE_T.length - 1;
-      noiseHit(bus, t, 'bandpass', 1900, .9, .42, .11);
-      tone(bus, t, 'triangle', MEL[i], .2, last ? 1.2 : .32);
-      if(last) tone(bus, t, 'triangle', MEL[i]*1.5, .12, 1.2);
-    });
-  }
-  function snip(){ if(ac && bus) noiseHit(bus, ac.currentTime, 'highpass', 3200, .8, .1, .035); }
 
   /* ----- game flow ----- */
+  let token = 0;
+  function pick(s){
+    if(mode === 'loading' || mode === 'play') return;
+    if(!audioInit()){ showUI('Sorry', 'No sound here', 'This browser has no Web Audio support, so the game can\'t keep time.'); return; }
+    song = s;
+    const my = ++token;
+    if(ac.state === 'suspended') ac.resume().catch(()=>{});   // unlock audio inside the click
+    if(!s.buf){ mode = 'loading'; showUI('Loading', s.name, 'Fetching the recording…'); setSongs(false); }
+    load(s).then(()=>{
+      if(my !== token) return;
+      if(document.hidden || !inView){ mode = 'idle'; showIdle(); return; }
+      start();
+    }, ()=>{
+      if(my !== token) return;
+      mode = 'idle'; showUI('Hmm', 'Couldn\'t load the song', 'Check the connection and try again.'); setSongs(true);
+    });
+  }
+  // Starts the round once audio is unlocked. If the browser still holds audio back (the tap that picked the
+  // song didn't count, or it expired during a slow download), ask for one more tap instead of hanging.
   function start(){
-    if(!audioInit()){ showUI('Sorry', 'No sound here', 'This browser has no Web Audio support, so the game can\'t keep time.', null); return; }
     reset();
-    const go = ()=>{ scheduleSong(); mode = 'play'; stage.classList.add('playing'); run(); };
-    if(ac.state === 'suspended') ac.resume().then(go, go); else go();
+    const go = ()=>{ if(mode !== 'loading' && mode !== 'ready' && mode !== 'idle' && mode !== 'end') return;
+      playSong(); mode = 'play'; stage.classList.add('playing'); run(); };
+    if(ac.state === 'running'){ go(); return; }
+    mode = 'loading';
+    ac.resume().then(()=>{ if(ac.state === 'running') go(); }, ()=>{});
+    setTimeout(()=>{
+      if(mode === 'loading' && ac.state !== 'running'){
+        mode = 'ready'; showUI('Ready', song.name, 'Your browser needs one more tap to play sound.', 'Start'); setSongs(false);
+      }
+    }, 800);
   }
   function pause(){
     if(mode !== 'play') return;
     mode = 'paused'; stage.classList.remove('playing');
     if(ac) ac.suspend();
-    showUI('Paused', 'Paused', 'Pick it back up where you left off.', 'Resume');
+    showUI('Paused', song.name, 'Pick it back up where you left off.', 'Resume');
+    setSongs(false);
   }
   function resume(){
     if(mode !== 'paused') return;
@@ -130,29 +168,55 @@
   }
   function finish(){
     mode = 'end'; stage.classList.remove('playing');
+    stopSong(.6);
     const total = notes.length, acc = (nPerfect + nGood*.6)/total;
     const grade = GRADES.find(([min])=>acc >= min)[1];
-    const isBest = !best || score > best.score;
-    if(isBest){ best = {score, grade}; try { localStorage.setItem('cotb-best', JSON.stringify(best)); } catch(e){} }
+    const prev = best[song.id], isBest = !prev || score > prev.score;
+    if(isBest){ best[song.id] = {score, grade}; try { localStorage.setItem('cotb-best', JSON.stringify(best)); } catch(e){} }
     showUI(grade, score.toLocaleString('en-US') + ' pts',
-      `${Math.round(acc*100)}% accuracy · ${nPerfect} perfect · ${nGood} good · ${nMiss} missed · best combo ${maxCombo}`,
-      'Play again', isBest ? 'New best!' : bestLine());
-    draw(END, false);
+      `${song.name} · ${Math.round(acc*100)}% accuracy · ${nPerfect} perfect · ${nGood} good · ${nMiss} missed · best combo ${maxCombo}`,
+      null, isBest ? 'New best!' : '');
+    setSongs(true);
+    draw(song.end, false);
   }
-  const bestLine = ()=> best ? `Best: ${best.score.toLocaleString('en-US')} · ${best.grade}` : '';
   function showUI(kicker, title, msg, btn, bestTxt){
     uiKicker.textContent = kicker; uiTitle.textContent = title; uiMsg.textContent = msg;
     uiBtn.hidden = !btn; if(btn) uiBtn.textContent = btn;
-    uiBest.textContent = bestTxt === undefined ? bestLine() : bestTxt;
+    uiBest.textContent = bestTxt || '';
+  }
+
+  // song picker: one button per song, showing its level and the visitor's best
+  const songsEl = document.createElement('div'); songsEl.className = 'game-songs';
+  SONGS.forEach(s=>{
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'game-song';
+    b.innerHTML = '<b></b><span></span>';
+    b.querySelector('b').textContent = s.name;
+    b.addEventListener('click', ()=>pick(s));
+    s.btn = b; songsEl.appendChild(b);
+  });
+  uiBest.after(songsEl);
+  const credit = document.createElement('p'); credit.className = 'game-credit';
+  credit.textContent = 'Public-domain recordings via Musopen';
+  songsEl.after(credit);
+  function setSongs(on){
+    songsEl.hidden = !on; credit.hidden = !on;
+    SONGS.forEach(s=>{
+      const b = best[s.id];
+      s.btn.querySelector('span').textContent = s.by + ' · ' + s.level + (b ? ' · best ' + b.score.toLocaleString('en-US') : '');
+      s.btn.classList.toggle('last', mode === 'end' && s === song);
+    });
   }
   function showIdle(){
     showUI('Playable · sound on', 'Cut on the Beat',
-      touchOnly ? 'Tap anywhere in the window as each cut hits the playhead.'
-                : 'Press any key (or click) as each cut hits the playhead.', 'Play');
+      touchOnly ? 'Tap as each cut hits the playhead.' : 'Press any key (or click) as each cut hits the playhead. Pick a song:');
+    setSongs(true);
   }
   showIdle();
 
-  uiBtn.addEventListener('click', ()=>{ if(mode === 'paused') resume(); else start(); });
+  uiBtn.addEventListener('click', ()=>{
+    if(mode === 'paused') resume();
+    else if(mode === 'ready'){ ac.resume().then(()=>{ if(mode === 'ready') start(); }, ()=>{}); }
+  });
 
   function judge(n, r, d){
     n.r = r; n.at = performance.now();
@@ -210,7 +274,7 @@
     W = Math.max(1, r.width); H = Math.max(1, r.height);
     dpr = Math.min(devicePixelRatio || 1, 2);
     canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
-    if(!running) draw(idleT(), true);
+    if(!running) draw(mode === 'end' ? song.end : idleT(), mode !== 'end');
   }
   new ResizeObserver(resize).observe(stage);
   new IntersectionObserver(([en])=>{
@@ -221,7 +285,8 @@
 
   /* ----- drawing ----- */
   const pad = n=>String(n).padStart(2, '0');
-  const idleT = ()=> reduce ? COUNT*SPB + 5.2 : (COUNT*SPB + performance.now()/1000 % (END - COUNT*SPB - 1));
+  // the idle demo loops through the current song's chart
+  const idleT = ()=>{ const a = first() - 1, len = song.end - a - 1; return reduce ? a + 6 : a + (performance.now()/1000 % len); };
   function rr(x, y, w, h, r){ g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
 
   function draw(t, demo){
@@ -236,13 +301,13 @@
     const X = tt=>playX + (tt - t)*pps;
     const tMin = t - playX/pps - .2, tMax = t + (W - playX)/pps + .2;
 
-    // ruler: a tick every beat, a timecode every bar
+    // ruler: a tick every half second, a timecode every two
     g.font = `500 ${small ? 9 : 10}px ${MONO}`; g.textBaseline = 'alphabetic';
-    for(let b = Math.max(0, Math.floor(tMin/SPB)); b*SPB < tMax && b < TOTAL_BEATS + 4; b++){
-      const x = X(b*SPB), bar = b % 4 === 0;
-      g.fillStyle = bar ? 'rgba(238,234,246,.35)' : 'rgba(238,234,246,.14)';
-      g.fillRect(Math.round(x), rulerY - (bar ? 10 : 5), 1, bar ? 10 : 5);
-      if(bar){ g.fillStyle = C.muted; g.fillText('00:' + pad(Math.floor(b*SPB)), x + 4, rulerY - 3); }
+    for(let k = Math.max(0, Math.floor(tMin*2)); k/2 < tMax && k/2 < song.end + 2; k++){
+      const x = X(k/2), big = k % 4 === 0;
+      g.fillStyle = big ? 'rgba(238,234,246,.35)' : 'rgba(238,234,246,.14)';
+      g.fillRect(Math.round(x), rulerY - (big ? 10 : 5), 1, big ? 10 : 5);
+      if(big){ g.fillStyle = C.muted; g.fillText('00:' + pad(k/2), x + 4, rulerY - 3); }
     }
     g.fillStyle = 'rgba(238,234,246,.1)'; g.fillRect(0, rulerY, W, 1);
 
@@ -254,7 +319,7 @@
     const now = performance.now();
     g.textBaseline = 'middle';
     for(let i=0; i<notes.length; i++){
-      const n = notes[i], end = i < notes.length - 1 ? notes[i+1].t : n.t + 2*SPB;
+      const n = notes[i], end = i < notes.length - 1 ? notes[i+1].t : n.t + 1;
       if(end < tMin || n.t > tMax) continue;
       const x0 = X(n.t) + 2, x1 = X(end) - 2, w = x1 - x0; if(w < 2) continue;
       const col = CLIPC[i % 3], r = demo ? (n.t < t ? 'perfect' : null) : n.r;
@@ -281,11 +346,18 @@
       g.fillRect(x - 1, laneTop, 2, laneH);
       g.beginPath(); g.moveTo(x, rulerY + 1); g.lineTo(x + 6, rulerY + 7); g.lineTo(x, rulerY + 13); g.lineTo(x - 6, rulerY + 7); g.closePath(); g.fill();
     }
-    // A1: the beat as a waveform, cuts drawn taller
-    for(let b = Math.max(0, Math.floor(tMin/SPB*2)); b*SPB/2 < tMax && b < TOTAL_BEATS*2; b++){
-      const x = X(b*SPB/2), kick = b % 2 === 0, hh = (kick ? .55 : .25)*audH;
-      g.fillStyle = kick ? 'rgba(138,92,255,.55)' : 'rgba(138,92,255,.25)';
-      g.fillRect(x - 1.5, audTop + (audH - hh)/2, 3, hh);
+    // A1: the recording's own waveform once it's loaded (a placeholder pulse before that), cuts drawn on top
+    const wv = song.wave, mid = audTop + audH/2;
+    if(wv){
+      const step = Math.max(1, Math.round(4/(pps/40)));         // about one bar every 4px
+      g.fillStyle = 'rgba(138,92,255,.5)';
+      for(let i = Math.max(0, Math.floor(tMin*40/step)*step); i < wv.length && i/40 < tMax; i += step){
+        let m = 0; for(let j=i; j<i+step && j<wv.length; j++) if(wv[j] > m) m = wv[j];
+        const hh = Math.max(1, m*(audH - 6)); g.fillRect(X(i/40) - 1, mid - hh/2, 2, hh);
+      }
+    } else {
+      g.fillStyle = 'rgba(138,92,255,.22)';
+      for(let k = Math.max(0, Math.floor(tMin*4)); k/4 < tMax; k++){ const hh = (k % 2 ? .25 : .5)*audH; g.fillRect(X(k/4) - 1.5, mid - hh/2, 3, hh); }
     }
     for(let i=0;i<notes.length;i++){
       const n = notes[i]; if(n.t < tMin || n.t > tMax) continue;
@@ -314,12 +386,13 @@
     });
     g.globalAlpha = 1;
 
-    // count-in
-    if(!demo && t < COUNT*SPB && t > -.3){
-      const k = Math.max(0, Math.floor(t/SPB)), frac = (t/SPB) - k;
-      g.globalAlpha = 1 - frac*.6; g.fillStyle = k === 3 ? C.hot : C.fg;
+    // count-in: 3 2 1 CUT, timed so CUT lands on the first cut
+    const cin = first() - 4*song.ci;
+    if(!demo && t >= cin - .2 && t < first() + .3){
+      const k = Math.max(0, Math.min(3, Math.floor((t - cin)/song.ci))), frac = Math.max(0, (t - cin)/song.ci - k);
+      g.globalAlpha = Math.max(0, 1 - frac*.6); g.fillStyle = k === 3 ? C.hot : C.fg;
       g.font = `900 ${small ? 34 : 52}px ${DISP}`;
-      g.fillText(['3','2','1','CUT'][Math.min(3, k)], W*.62, laneTop + laneH/2 + 4);
+      g.fillText(['3','2','1','CUT'][k], W*.62, laneTop + laneH/2 + 4);
       g.globalAlpha = 1;
     }
 
@@ -340,7 +413,7 @@
     // song progress
     g.fillStyle = 'rgba(238,234,246,.1)'; g.fillRect(10, H - 10, W - 20, 2);
     const gr = g.createLinearGradient(10, 0, W - 10, 0); gr.addColorStop(0, C.hot); gr.addColorStop(.5, C.vio); gr.addColorStop(1, C.ice);
-    g.fillStyle = gr; g.fillRect(10, H - 10, (W - 20)*Math.max(0, Math.min(1, t/END)), 2);
+    g.fillStyle = gr; g.fillRect(10, H - 10, (W - 20)*Math.max(0, Math.min(1, t/song.end)), 2);
     g.textAlign = 'left';
   }
 
@@ -349,7 +422,7 @@
   function run(){
     if(running) return;
     if(!inView && mode !== 'play') return;
-    if(mode === 'idle' && reduce){ draw(idleT(), true); return; }
+    if((mode === 'idle' || mode === 'loading') && reduce){ draw(idleT(), true); return; }
     if(mode === 'paused' || mode === 'end') return;
     running = true; last = performance.now();
     requestAnimationFrame(loop);
@@ -367,8 +440,8 @@
       sparks = sparks.filter(s=>s.life > 0);
       shake *= Math.exp(-dt*18); flash *= Math.exp(-dt*7);
       draw(t, false);
-      if(t > END){ running = false; finish(); return; }
-    } else if(mode === 'idle'){
+      if(t > song.end){ running = false; finish(); return; }
+    } else if(mode === 'idle' || mode === 'loading'){
       draw(idleT(), true);
     } else { running = false; return; }
     if(!inView && mode !== 'play'){ running = false; return; }
