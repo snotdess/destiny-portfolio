@@ -10,9 +10,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800;900&family=Manrope:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="css/style.css">
 <script>
-// Intro plays on every load; skipped for reduced motion and deep links (#work). ?intro forces it.
-(function(){var f=/[?&]intro\b/.test(location.search);
-if(!f&&(location.hash||matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('no-intro');})();
+// Intro plays on every load, refreshes included; skipped for reduced motion and for deep links
+// arriving from elsewhere (#work), but not when the visitor reloads a page they're on. ?intro forces it.
+(function(){var f=/[?&]intro\b/.test(location.search),n,r=false;
+try{n=performance.getEntriesByType('navigation')[0];r=n?n.type==='reload':(performance.navigation&&performance.navigation.type===1);}catch(e){}
+var rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!f&&((location.hash&&!r)||rm))document.documentElement.classList.add('no-intro');
+// reloading /#work replays the intro from the top: drop the #work now, before the browser jumps to it
+else if(location.hash&&!rm)try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}})();
 </script>
 </head>
 <body>

@@ -3,11 +3,10 @@
    resolves left to right into the hero name, landing on the exact pixels of the real <h1>.
    On "cut", the dust bursts outward along the galaxy's spin, the backdrop fades and the real name
    takes its place, and the card galaxy starts its reveal from behind it.
-   - First visit of a browser session: at 100% the name holds as a title screen ("Press any key to play",
+   - Every load, refreshes included: at 100% the name holds as a title screen ("Press any key to play",
      "Tap anywhere to play" on touch-only devices) until any key, click, tap, scroll or swipe.
-     Later loads in the same session run straight through.
    - Click, tap, scroll or press any key during loading to skip.
-   - Skipped automatically for reduced-motion users and deep links (#work)
+   - Skipped automatically for reduced-motion users and deep links arriving from elsewhere (#work; a reload still plays it)
      (decided by the small script in <head>, so those visitors never see a flash of it).
    - ?intro forces it even then.
    - Particle count is sized per device (screen area, CPU cores, memory) and halves itself if the
@@ -24,6 +23,8 @@
   api.reveal = new Promise(r => resolveReveal = r);
   api.done = new Promise(r => resolveDone = r);
   if('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  // a reload of /#work plays the intro from the top, so drop the stale #work from the address
+  if(location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch(e){}
   scrollTo(0, 0);
 
   const canvas = el.querySelector('.intro-fx'), ctx = canvas.getContext('2d');
@@ -31,12 +32,8 @@
   const barEl = el.querySelector('.intro-bar i'), tcEl = el.querySelector('.intro-tc');
   const skipBtn = el.querySelector('.intro-skip');
   const pressEl = el.querySelector('.intro-press'), pressTxt = el.querySelector('.intro-press-txt');
-  // Title screen ("press any key to play") only on the first visit of a browser session;
-  // reloads and return visits in the same session run straight through.
-  const SEEN = 'introPlayed';
-  let gate = true;
-  try { gate = !sessionStorage.getItem(SEEN); } catch(e){}
-  const markSeen = ()=>{ try { sessionStorage.setItem(SEEN, '1'); } catch(e){} };
+  // Title screen ("press any key to play") on every load, refreshes included
+  const gate = true;
   // touch-only devices tap; anything with a mouse or trackpad gets "press any key" (a tap still works there too)
   const touchOnly = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
   if(pressTxt && touchOnly) pressTxt.textContent = 'Tap anywhere to play';
@@ -193,7 +190,7 @@
   function beginExit(skipped){
     if(phase === 'exit') return;
     phase = 'exit'; fast = !!skipped; exitAt = last || performance.now();
-    api.revealed = true; markSeen();
+    api.revealed = true;
     el.classList.remove('await');
     el.classList.add('out'); if(fast) el.classList.add('fast');
     setLabel('Play'); pctEl.textContent = '100%'; barEl.style.transform = 'scaleX(1)';
