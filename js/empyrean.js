@@ -282,16 +282,23 @@
     });
     const cardW = () => phone ? .34 : .36;   // in ring units (the outer ring's radius is 1)
 
-    // hover: a label follows the pointer; click opens the project
+    // hover: a label follows the pointer, and a real link sits under it. Opening the project with a
+    // script (window.open) looks like a pop-up ad to ad blockers, which stop it; a link the visitor
+    // actually clicks is never blocked.
     const tip = document.createElement('div');
     tip.className = 'hud light-tip'; tip.setAttribute('aria-hidden', 'true');
     document.body.appendChild(tip);
+    const cardLink = document.createElement('a');
+    cardLink.className = 'light-link'; cardLink.tabIndex = -1;   // keyboard users have the same links in the Work section
+    document.body.appendChild(cardLink);
+    let overUI = false;   // pointer is on the page's own buttons/links: they win over the cards behind them
+    const UI = 'a,button,input,textarea,.game,.window,.lightbox';
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
     let hoverCard = null, ptrIn = false, px = 0, py = 0;
     const cursorEl = document.querySelector('.cursor');
     function pickCard(){
       let hit = null;
-      if(ptrIn && running && scrollY < innerHeight*.6){
+      if(ptrIn && !overUI && running && scrollY < innerHeight*.6){
         ray.setFromCamera(ndc, camera);
         const live = cards.filter(c => c.sp.visible && c.sp.material.opacity > .5).map(c => c.sp);
         const h = ray.intersectObjects(live, false)[0];
@@ -300,6 +307,14 @@
       if(hit !== hoverCard){
         hoverCard = hit;
         tip.textContent = hit ? hit.def.label : '';
+        if(hit){
+          const ext = hit.def.link[0] !== '#';
+          cardLink.href = hit.def.link;
+          if(ext){ cardLink.target = '_blank'; cardLink.rel = 'noopener noreferrer'; }
+          else { cardLink.removeAttribute('target'); cardLink.removeAttribute('rel'); }
+          cardLink.setAttribute('aria-label', hit.def.label);
+        }
+        cardLink.classList.toggle('on', !!hit);
         tip.style.transform = `translate(${px + 18}px,${py + 18}px)`;
         tip.classList.toggle('on', !!hit);
         if(cursorEl) cursorEl.classList.toggle('big', !!hit);
@@ -308,15 +323,13 @@
     addEventListener('pointermove', e=>{
       ptrIn = e.pointerType === 'mouse';
       px = e.clientX; py = e.clientY;
+      cardLink.style.transform = `translate(${px - 36}px,${py - 36}px)`;
+      const under = document.elementsFromPoint ? document.elementsFromPoint(px, py).find(el => el !== cardLink) : e.target;
+      overUI = !!(under && under.closest && under.closest(UI));
       ndc.set(px/innerWidth*2 - 1, -(py/innerHeight)*2 + 1);
       if(hoverCard) tip.style.transform = `translate(${px + 18}px,${py + 18}px)`;
     }, {passive:true});
-    addEventListener('click', e=>{
-      if(!hoverCard || !running || e.target.closest('a,button,input,textarea,.game')) return;
-      const link = hoverCard.def.link;
-      if(link[0] === '#'){ const el = document.querySelector(link); if(el) el.scrollIntoView({behavior: reduce ? 'auto' : 'smooth'}); }
-      else window.open(link, '_blank', 'noopener');
-    });
+    cardLink.addEventListener('click', ()=>{ hoverCard = null; tip.classList.remove('on'); cardLink.classList.remove('on'); });
     const wp = new THREE.Vector3();
 
     /* sizing: the wheels fill most of the screen's short side */
@@ -414,7 +427,7 @@
         running = true; if(fresh) formT0 = -1; last = 0; smooth = scrollY;
         resize(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
       },
-      hide(){ running = false; cancelAnimationFrame(raf); hoverCard = null; tip.classList.remove('on'); },
+      hide(){ running = false; cancelAnimationFrame(raf); hoverCard = null; tip.classList.remove('on'); cardLink.classList.remove('on'); },
       get rung(){ return rung; }
     };
   }

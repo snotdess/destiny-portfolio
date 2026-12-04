@@ -189,7 +189,7 @@ const GALAXY_VIDEOS = [
   let glitchKick = ()=>{};
   let drawBudget = 1000/60;   // set by the render loop at the bottom from the screen's refresh rate
   let frameBudget = 1000/60;  // drawBudget, or one refresh while scrolling (the galaxy draws every refresh then)
-  let galaxyAsleep = false, galaxySleep = ()=>{}, galaxyWake = ()=>{};   // galaxy pauses below the hero
+  let galaxyAsleep = false, galaxySleep = ()=>{}, galaxyWake = ()=>{};   // galaxy rests while the light world is showing
   const perfInfo = {pr: ()=>0, gpu: '-'};   // filled in by the galaxy, shown by the ?perf readout
   // full-size video player with sound, opened by clicking a video card
   // With flowSrc, the CapCut flow plays muted under the edit, kept in sync with it.
@@ -914,16 +914,17 @@ const GALAXY_VIDEOS = [
       smoothScroll += (scrollPos - smoothScroll)*(1 - Math.exp(-dt*22));   // light easing: smooths wheel jumps without trailing the page
       if(Math.abs(scrollPos - smoothScroll) < .5) smoothScroll = scrollPos;
       const sv = Math.abs(smoothScroll - lastScroll)/Math.max(dt, .001); lastScroll = smoothScroll;
-      boost += (Math.min(sv/1500, 1) - boost)*(1 - Math.exp(-dt*(sv > 1 ? 6 : 1.5)));
-      if(testOpts.noBoost) boost = 0;
       const s = Math.min(smoothScroll/innerHeight, 2.5);
-      const zoom = testOpts.noZoom ? 1 : 1 + s*.55;
-      // The galaxy lives on the hero: it dims as you scroll, fades out completely by ~1.1 screens down,
-      // and then goes to sleep (no drawing, videos paused) so the rest of the page scrolls with the
-      // graphics chip all to itself. Scrolling back up wakes it (see the render loop).
-      const op = (s < .7 ? 1 - s*.62 : Math.max(0, (1 - .7*.62)*(1.1 - s)/.4)).toFixed(3);
+      // The galaxy flies in and dims as you leave the hero, then stays behind the rest of the page as a
+      // soft backdrop (like the light world's rings) instead of vanishing. Down there it calms: less of the
+      // scroll rush, videos hold their frame, and the render loop draws it at about half rate.
+      const settle = (x => x*x*(3 - 2*x))(Math.min(1, s/1.1));
+      boost += (Math.min(sv/1500, 1)*(1 - settle*.7) - boost)*(1 - Math.exp(-dt*(sv > 1 ? 6 : 1.5)));
+      if(testOpts.noBoost) boost = 0;
+      const zoom = testOpts.noZoom ? 1 : 1 + settle*.5;
+      const op = (1 - (1 - (isMobile() ? .22 : .28))*settle).toFixed(3);
       if(op !== lastOpacity){ canvas.style.opacity = op; lastOpacity = op; }
-      if(+op === 0 && scrollPos > innerHeight*1.1){ galaxySleep(); return; }
+      const belowHero = scrollPos > innerHeight*1.1;
 
       const speed = reduce ? .004 : .016*(1 + boost*7);
       rot += dt*(reduce ? .003 : .028*(1 + boost*2));
@@ -1002,7 +1003,7 @@ const GALAXY_VIDEOS = [
       });
       attA.needsUpdate = true; attB.needsUpdate = true;
 
-      if(now - lastVidCheck > .25){ lastVidCheck = now; updateVideoPlayback(+op); }
+      if(now - lastVidCheck > .25){ lastVidCheck = now; updateVideoPlayback(belowHero ? 0 : +op); }
 
       // hover label next to the cursor
       const hk = hovered >= 0 ? cards[hovered].kind : -1;
@@ -1072,10 +1073,7 @@ const GALAXY_VIDEOS = [
     if(document.documentElement.classList.contains('light')){   // in the light dimension: the galaxy rests
       galaxySleep(); lastRaf = 0; requestAnimationFrame(loop); return;
     }
-    if(galaxyAsleep){
-      if(scrollY > innerHeight*1.1){ lastRaf = 0; requestAnimationFrame(loop); return; }   // below the hero: nothing to draw
-      galaxyWake();
-    }
+    if(galaxyAsleep) galaxyWake();   // back from the light world
     if(lastRaf){
       const g = time - lastRaf;
       if(g > 2 && g < 40){ gaps.push(g); if(gaps.length > 90) gaps.shift(); }
@@ -1086,7 +1084,8 @@ const GALAXY_VIDEOS = [
       }
     }
     lastRaf = time;
-    const step = performance.now() - lastScrollAt < 500 ? 1 : every;
+    // below the hero the galaxy is a dim backdrop: half rate is plenty and leaves the graphics chip to the page
+    const step = scrollY > innerHeight*1.1 ? Math.max(2, every) : performance.now() - lastScrollAt < 500 ? 1 : every;
     if(gaps.length >= 30) frameBudget = drawBudget/every*step;   // what "on time" means for the rate we're drawing at right now
     if(gl && !introHold && !document.hidden && frameN++ % step === 0){   // galaxy starts its reveal at the intro's cut
       const t0 = performance.now(); gl(time);
