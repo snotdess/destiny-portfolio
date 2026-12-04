@@ -64,7 +64,7 @@ const GALAXY_VIDEOS = [
   }
 
   /* ---------- role scramble ---------- */
-  const roles = ['AI-assisted developer','Video editing specialist','Gamer'];
+  const roles = ['Software engineer','AI-driven developer','Video editing specialist','Gamer'];
   const roleEl = document.getElementById('role');
   const glyphs = '!<>-_\\/[]{}=+*^?#01';
   let ri = 0;
