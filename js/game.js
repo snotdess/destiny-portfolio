@@ -41,8 +41,18 @@
   let mode = 'idle';                                   // idle | loading | play | paused | end
   let notes = [], next = 0, score = 0, combo = 0, maxCombo = 0, nPerfect = 0, nGood = 0, nMiss = 0;
   let pops = [], sparks = [], shake = 0, flash = 0;
-  let best = {};
-  try { const b = JSON.parse(localStorage.getItem('cotb-best') || '{}'); if(b && !('score' in b)) best = b; } catch(e){}
+  // the visitor's own top 10, kept on this device only (no server, nothing about the player is stored)
+  const BOARD_KEY = 'cotb-board', BOARD_MAX = 10;
+  let board = [], lastEntry = null;
+  try {
+    const raw = JSON.parse(localStorage.getItem(BOARD_KEY) || 'null');
+    if(Array.isArray(raw)) board = raw.filter(e=>e && typeof e.score === 'number').slice(0, BOARD_MAX);
+    else {                                                         // carry over a best score saved by the earlier version
+      const old = JSON.parse(localStorage.getItem('cotb-best') || '{}');
+      if(old && old.mountain && typeof old.mountain.score === 'number') board = [{score:old.mountain.score, grade:old.mountain.grade, acc:null, d:null}];
+    }
+  } catch(e){}
+  const saveBoard = ()=>{ try { localStorage.setItem(BOARD_KEY, JSON.stringify(board)); } catch(e){} };
   function reset(){
     notes = song.notes.map(t=>({t, r:null, at:0}));
     next = 0; score = 0; combo = 0; maxCombo = 0; nPerfect = 0; nGood = 0; nMiss = 0;
@@ -167,31 +177,64 @@
     stopSong(.6);
     const total = notes.length, acc = (nPerfect + nGood*.6)/total;
     const grade = GRADES.find(([min])=>acc >= min)[1];
-    const prev = best[song.id], isBest = !prev || score > prev.score;
-    if(isBest){ best[song.id] = {score, grade}; try { localStorage.setItem('cotb-best', JSON.stringify(best)); } catch(e){} }
-    showUI(grade, score.toLocaleString('en-US') + ' pts',
-      `${Math.round(acc*100)}% accuracy · ${nPerfect} perfect · ${nGood} good · ${nMiss} missed · best combo ${maxCombo}`,
-      null, isBest ? 'New best!' : '');
-    setSongs(true);
+    const entry = {score, grade, acc:Math.round(acc*100), d:Date.now()};
+    board.push(entry); board.sort((a, b)=>b.score - a.score); board = board.slice(0, BOARD_MAX); saveBoard();
+    const rank = board.indexOf(entry);
+    lastEntry = rank >= 0 ? entry : null;
+    const place = rank === 0 ? (board.length > 1 ? 'New best! #1 on your board' : 'First score on your board')
+                : rank > 0 ? `#${rank + 1} on your board`
+                : `Your top ${BOARD_MAX} starts at ${board[board.length - 1].score.toLocaleString('en-US')}`;
+    result = [grade, score.toLocaleString('en-US') + ' pts',
+      `${entry.acc}% accuracy · ${nPerfect} perfect · ${nGood} good · ${nMiss} missed · best combo ${maxCombo}`, null, place];
+    showResult();
     draw(song.end, false);
   }
+  let result = null;
+  function showResult(){ showUI(...result); setSongs(true); }
   function showUI(kicker, title, msg, btn, bestTxt){
     uiKicker.textContent = kicker; uiTitle.textContent = title; uiMsg.textContent = msg;
     uiBtn.hidden = !btn; if(btn) uiBtn.textContent = btn;
     uiBest.textContent = bestTxt || '';
   }
 
-  // the Play button, the visitor's best and the recording credit, shown between rounds
+  // between rounds: Play + Leaderboard buttons, the visitor's best, and the recording credit
+  const actions = document.createElement('div'); actions.className = 'game-actions';
+  uiBtn.before(actions); actions.appendChild(uiBtn);
+  const lbBtn = document.createElement('button'); lbBtn.type = 'button'; lbBtn.className = 'btn ghost game-btn game-lb-btn';
+  actions.appendChild(lbBtn);
+  const boardEl = document.createElement('ol'); boardEl.className = 'game-board'; boardEl.hidden = true;
+  uiMsg.after(boardEl);
   const credit = document.createElement('p'); credit.className = 'game-credit';
   credit.textContent = 'Recording: Musopen (public domain)';
   uiBest.after(credit);
+  let boardOpen = false;
   function setSongs(on){
-    credit.hidden = !on;
+    credit.hidden = !on; lbBtn.hidden = !on; boardEl.hidden = true; boardOpen = false;
     if(!on) return;
+    lbBtn.textContent = 'Leaderboard';
     uiBtn.hidden = false; uiBtn.textContent = mode === 'end' ? 'Play again' : 'Play';
-    const b = best[song.id];
-    if(!uiBest.textContent && b) uiBest.textContent = `Best: ${b.score.toLocaleString('en-US')} · ${b.grade}`;
+    if(!uiBest.textContent && board.length) uiBest.textContent = `Best: ${board[0].score.toLocaleString('en-US')} · ${board[0].grade}`;
   }
+  const fmtDate = d=> d ? new Date(d).toLocaleDateString(undefined, {day:'numeric', month:'short'}) : '';
+  function showBoard(){
+    showUI('Leaderboard', `Your top ${BOARD_MAX}`, board.length ? '' : 'No scores yet. Play a round to get on the board.');
+    setSongs(true);
+    boardEl.replaceChildren(...board.map((e, i)=>{
+      const li = document.createElement('li'); if(e === lastEntry) li.className = 'me';
+      [String(i + 1), e.score.toLocaleString('en-US'), e.grade || '', fmtDate(e.d)].forEach((t, k)=>{
+        const sp = document.createElement('span'); sp.textContent = t; li.appendChild(sp); });
+      return li;
+    }));
+    uiBest.textContent = ''; credit.hidden = true;
+    boardEl.hidden = !board.length; boardOpen = true;
+    lbBtn.textContent = 'Back';
+    stage.classList.add('board');
+  }
+  function closeBoard(){
+    stage.classList.remove('board');
+    if(mode === 'end' && result) showResult(); else showIdle();
+  }
+  lbBtn.addEventListener('click', ()=>{ if(boardOpen) closeBoard(); else showBoard(); });
   function showIdle(){
     showUI('Playable · sound on', 'Cut on the Beat',
       "Grieg's In the Hall of the Mountain King, and it keeps speeding up. " +
@@ -202,7 +245,7 @@
 
   uiBtn.addEventListener('click', ()=>{
     if(mode === 'paused') resume();
-    else if(mode === 'idle' || mode === 'end') pick(song);
+    else if(mode === 'idle' || mode === 'end'){ stage.classList.remove('board'); pick(song); }
     else if(mode === 'ready'){ ac.resume().then(()=>{ if(mode === 'ready') start(); }, ()=>{}); }
   });
 
@@ -260,6 +303,7 @@
   function resize(){
     const r = stage.getBoundingClientRect();
     W = Math.max(1, r.width); H = Math.max(1, r.height);
+    stage.classList.toggle('compact', W < 520 || H < 330);
     dpr = Math.min(devicePixelRatio || 1, 2);
     canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
     if(!running) draw(mode === 'end' ? song.end : idleT(), mode !== 'end');
