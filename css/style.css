@@ -140,24 +140,23 @@ h2{font-family:var(--font-display);font-weight:800;font-size:var(--step-2);line-
 .win-bar i:nth-child(1){background:var(--hot)}.win-bar i:nth-child(2){background:var(--warn)}.win-bar i:nth-child(3){background:var(--ok)}
 .win-bar .sample{margin-left:auto;padding:3px 8px;border:1px dashed var(--muted);border-radius:6px}
 .win-body{padding:18px}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
-.kpi{border:1px solid var(--line);border-radius:10px;padding:12px}
-.kpi small{display:block;font-family:var(--font-mono);font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.kpi b{font-family:var(--font-display);font-size:1.3rem;font-variant-numeric:tabular-nums}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:.82rem;min-width:380px}
-th{text-align:left;font-family:var(--font-mono);font-weight:400;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
-td{padding:11px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-td.num{text-align:right}
-th.num{text-align:right}
-.pill{font-family:var(--font-mono);font-size:.68rem;padding:3px 9px;border-radius:999px;white-space:nowrap}
-.pill.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
-.pill.low{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
-.pill.out{color:var(--hot);background:color-mix(in srgb,var(--hot) 16%,transparent)}
-.bar{height:5px;border-radius:5px;background:var(--line);overflow:hidden;min-width:60px}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ice),var(--vio))}
 .work-grid + .work-grid{margin-top:clamp(90px,14vh,160px)}
 .project-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+/* Project 01: "Cut on the Beat", a rhythm game drawn on a canvas (js/game.js) */
+.game-body{padding:0}
+.game{position:relative;aspect-ratio:16/10;max-height:400px;width:100%;background:#0b0a16;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.game canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.game-ui{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px;text-align:center;
+  background:radial-gradient(ellipse at center,rgba(8,7,15,.72),rgba(8,7,15,.93));transition:opacity .25s}
+.game.playing .game-ui{opacity:0;pointer-events:none}
+.work .game-ui p{margin:0;max-width:40ch}
+.game-kicker{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--hot) !important}
+.game-title{font-family:var(--font-display);font-weight:800;font-size:clamp(1.25rem,.9rem + 1.6vw,2rem);letter-spacing:-.02em;line-height:1.1;margin:0}
+.game-msg{font-size:.86rem}
+.game-btn{margin-top:8px;cursor:pointer}
+.game-btn[hidden]{display:none}
+.game-best{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.1em;min-height:1em}
+@media (max-width:600px){.game{aspect-ratio:4/3}.game-msg{font-size:.8rem}}
 .window.shot{display:block;text-decoration:none;color:inherit}
 .window.shot img{display:block;width:100%;height:auto}
 @media (min-width:901px){.work-grid.flip{grid-template-columns:1.15fr 1fr}.work-grid.flip .stage{order:-1}}

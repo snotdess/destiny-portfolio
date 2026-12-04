@@ -7,7 +7,7 @@
    - crop (optional) = [x, y, width, height] as fractions of the picture, to use just one part of it.
    Example:
      {src:'images/galaxy/capcut-flow-1.jpg', label:'CAPCUT / TRAVEL EDIT'},
-     {src:'images/galaxy/stock-dashboard.png', label:'STOCK CONTROL / DASHBOARD', focusY:0},
+     {src:'images/galaxy/app-dashboard.png', label:'APP / DASHBOARD', focusY:0},
 */
 const GALLERY = [
   {src:'images/galaxy/capcut-halftone-flow.jpg', label:'CAPCUT / HALFTONE EDIT'},
@@ -93,7 +93,7 @@ const GALAXY_VIDEOS = [
     tx=e.clientX; ty=e.clientY;
     mouse.x = (e.clientX/innerWidth)*2-1; mouse.y = -(e.clientY/innerHeight)*2+1;
   });
-  document.querySelectorAll('a,button,.window').forEach(el=>{
+  document.querySelectorAll('a,button,.window:not(.game-win)').forEach(el=>{
     el.addEventListener('pointerenter',()=>cur.classList.add('big'));
     el.addEventListener('pointerleave',()=>cur.classList.remove('big'));
   });
@@ -108,7 +108,7 @@ const GALAXY_VIDEOS = [
 
   /* ---------- project window tilt ---------- */
   // Every project window leans toward the text beside it (data-tilt="left" for windows on the left).
-  if(!reduce) document.querySelectorAll('.window').forEach(win=>{
+  if(!reduce) document.querySelectorAll('.window:not(.game-win)').forEach(win=>{   // the game window stays flat so timing reads true
     const rest = `rotateY(${win.dataset.tilt === 'left' ? 8 : -8}deg) rotateX(4deg)`;
     win.addEventListener('pointermove', e=>{
       const r = win.getBoundingClientRect();
@@ -255,43 +255,36 @@ const GALAXY_VIDEOS = [
     const MONO = '"JetBrains Mono", ui-monospace, monospace', DISP = '"Unbounded", "Arial Black", sans-serif';
 
     const thumbs = [
-      ['STOCK_CONTROL / DASHBOARD', (c)=>{ // your stock control system
-        c.fillStyle = '#0d0c18'; c.fillRect(0,0,CW,CH);
-        // sidebar
-        c.fillStyle = '#131126'; c.fillRect(0,0,64,CH);
-        c.fillStyle = ICE; c.fillRect(14,14,22,22);
-        c.fillStyle = '#0d0c18'; c.fillRect(20,20,10,10);
-        ['#3a3560',VIO,'#3a3560','#3a3560','#3a3560'].forEach((k,i)=>{ c.fillStyle = k; c.fillRect(14, 52+i*20, i===1?36:28, 6); });
-        // top bar
-        c.fillStyle = '#9d98b6'; c.font = '500 9px '+MONO; c.fillText('stock-control / dashboard', 76, 20);
-        c.fillStyle = '#1e1b34'; c.fillRect(CW-110, 9, 96, 16);
-        c.fillStyle = '#6f6a8c'; c.fillText('search SKU…', CW-104, 20);
-        // KPI tiles
-        [['ITEMS','248','#eeeaf6'],['LOW STOCK','12',WARN],['OUT','3',HOT]].forEach(([t,v,k],i)=>{
-          const x = 76 + i*100, y = 32;
-          c.fillStyle = '#16142a'; c.fillRect(x, y, 92, 44);
-          c.fillStyle = '#6f6a8c'; c.font = '500 7px '+MONO; c.fillText(t, x+8, y+13);
-          c.fillStyle = k; c.font = '800 18px '+DISP; c.fillText(v, x+8, y+36);
-        });
-        // stock level chart
-        c.fillStyle = '#16142a'; c.fillRect(CW-80, 32, 66, 44);
-        [26,30,22,34,18,28,12,24].forEach((hh,i)=>{ c.fillStyle = i===6 ? HOT : (hh<20 ? WARN : ICE); c.fillRect(CW-72+i*7, 70-hh, 4, hh); });
-        // table
-        c.fillStyle = '#6f6a8c'; c.font = '500 7px '+MONO;
-        ['SKU','ITEM','QTY','LEVEL','STATUS'].forEach((t,i)=>c.fillText(t, 76 + [0,52,160,196,262][i], 92));
-        c.fillStyle = 'rgba(238,234,246,.1)'; c.fillRect(76, 96, CW-90, 1);
-        [['SK-1042','USB-C cable 1m',164,.9,'In stock',OK],['SK-2210','Wireless mouse',9,.12,'Low',WARN],
-         ['SK-3307','HDMI adapter',57,.55,'In stock',OK],['SK-4158','Laptop stand',0,0,'Out',HOT],
-         ['SK-5021','Keyboard TKL',31,.38,'In stock',OK]].forEach(([sku,item,q,lv,st,k],i)=>{
-          const y = 112 + i*20;
-          c.fillStyle = '#9d98b6'; c.font = '500 8px '+MONO; c.fillText(sku, 76, y);
-          c.fillStyle = '#e6e2f2'; c.font = '500 8.5px '+MONO; c.fillText(item, 128, y);
-          c.fillText(String(q), 236, y);
-          c.fillStyle = '#26233f'; c.fillRect(272, y-6, 48, 4); c.fillStyle = k; c.fillRect(272, y-6, Math.max(2, 48*lv), 4);
-          c.globalAlpha = .18; c.fillStyle = k; c.fillRect(330, y-9, 42, 12); c.globalAlpha = 1;
-          c.fillStyle = k; c.font = '600 7px '+MONO; c.fillText(st, 334, y);
-          c.fillStyle = 'rgba(238,234,246,.05)'; c.fillRect(76, y+6, CW-90, 1);
-        });
+      ['CUT_ON_THE_BEAT / GAME', (c)=>{ // project 01: the rhythm game
+        c.fillStyle = '#0b0a16'; c.fillRect(0,0,CW,CH);
+        const pX = 112, rulerY = 46, laneT = 58, laneH = 76, audT = 144, audH = 44, pps = 118, beat = 60/112;
+        // HUD
+        c.font = '500 9px '+MONO; c.fillStyle = '#9d98b6'; c.fillText('SCORE', 10, 20);
+        c.fillStyle = '#eeeaf6'; c.fillText('012480', 48, 20);
+        c.fillStyle = HOT; c.font = '700 10px '+MONO; c.textAlign = 'center'; c.fillText('24 COMBO  ×3', CW/2, 20);
+        c.fillStyle = '#eeeaf6'; c.font = '500 9px '+MONO; c.textAlign = 'right'; c.fillText('00:00:14:09', CW-10, 20); c.textAlign = 'left';
+        c.fillStyle = 'rgba(238,234,246,.08)'; c.fillRect(0, 32, CW, 1);
+        // ruler
+        for(let b=0; b<16; b++){ const x = 20 + b*beat*pps; c.fillStyle = b%4 ? 'rgba(238,234,246,.14)' : 'rgba(238,234,246,.35)'; c.fillRect(x, rulerY-(b%4?5:10), 1, b%4?5:10); }
+        c.fillStyle = 'rgba(238,234,246,.1)'; c.fillRect(0, rulerY, CW, 1);
+        c.fillStyle = 'rgba(238,234,246,.035)'; c.fillRect(0, laneT, CW, laneH); c.fillRect(0, audT, CW, audH);
+        // clips: lit behind the playhead, outlined ahead of it
+        const cuts = [-1.5,-1,0,.5,1,2,2.5,3,4], cols = [HOT, ICE, VIO];
+        for(let i=0;i<cuts.length-1;i++){
+          const x0 = pX + cuts[i]*beat*pps + 2, x1 = pX + cuts[i+1]*beat*pps - 2, k = cols[i%3];
+          if(cuts[i] < 0 || (cuts[i] === 0)){ c.save(); c.shadowColor = k; c.shadowBlur = 14; c.fillStyle = k; c.fillRect(x0, laneT+6, x1-x0, laneH-12); c.restore(); }
+          else { c.globalAlpha = .14; c.fillStyle = k; c.fillRect(x0, laneT+6, x1-x0, laneH-12); c.globalAlpha = 1; c.strokeStyle = k; c.strokeRect(x0+.5, laneT+6.5, x1-x0-1, laneH-13);
+            c.fillStyle = '#eeeaf6'; c.fillRect(Math.round(x0-2), laneT, 2, laneH); }
+        }
+        // A1 waveform
+        for(let b=0;b<34;b++){ const x = 20 + b*beat*pps/2, hh = (b%2 ? .25 : .55)*audH; c.fillStyle = b%2 ? 'rgba(138,92,255,.25)' : 'rgba(138,92,255,.55)'; c.fillRect(x-1.5, audT+(audH-hh)/2, 3, hh); }
+        c.font = '600 9px '+MONO; c.fillStyle = 'rgba(238,234,246,.55)'; c.fillText('V1', 6, laneT+12); c.fillText('A1', 6, audT+11);
+        // playhead + judgement
+        c.save(); c.shadowColor = ICE; c.shadowBlur = 16; c.fillStyle = '#eeeaf6'; c.fillRect(pX-1, rulerY-12, 2, audT+audH-rulerY+12);
+        c.beginPath(); c.moveTo(pX-7, rulerY-14); c.lineTo(pX+7, rulerY-14); c.lineTo(pX, rulerY-5); c.closePath(); c.fill(); c.restore();
+        c.fillStyle = ICE; c.font = '800 15px '+DISP; c.fillText('PERFECT', pX + 16, laneT - 2 + 18);
+        // progress
+        c.fillStyle = 'rgba(238,234,246,.1)'; c.fillRect(10, CH-10, CW-20, 2); c.fillStyle = VIO; c.fillRect(10, CH-10, (CW-20)*.42, 2);
       }],
       ['RANKED_CLUTCH.clip', (c)=>{ // game HUD
         const g = c.createRadialGradient(CW/2,CH/2,10,CW/2,CH/2,CW*.7); g.addColorStop(0,'#1d3550'); g.addColorStop(1,'#07060f');
@@ -330,7 +323,7 @@ const GALAXY_VIDEOS = [
     const photoShare = ()=> Math.min(.65, photoKinds.length*.1);
     const pickKind = ()=> photoKinds.length && rnd() < photoShare()
       ? photoKinds[Math.floor(rnd()*photoKinds.length)]
-      : (rnd() < .2 ? 0 : Math.floor(rnd()*drawnCount)); // 0 = stock dashboard, shown a bit more often
+      : (rnd() < .2 ? 0 : Math.floor(rnd()*drawnCount)); // 0 = the Cut on the Beat game, shown a bit more often
     // Each picture loads with up to 2 retries; picsSettled resolves when all are done (or after 2s),
     // and only then does the video start downloading, so it can't crowd the pictures out.
     const picLoads = location.protocol !== 'file:' ? GALLERY.map(item => loadPic(item, 0)) : [];

@@ -141,29 +141,23 @@ if(!f&&(location.hash||matchMedia('(prefers-reduced-motion: reduce)').matches))d
         <div class="work-grid">
           <div>
             <div class="pno">PROJECT 01</div>
-            <h3>Stock Control System</h3>
-            <p>An inventory app for keeping track of what's in stock, what's coming in and what's about to run out, so nobody gets caught with an empty shelf.</p>
-            <div class="tags"><span>Inventory</span><span>Web app</span><span>AI-driven build</span></div>
+            <h3>Cut on the Beat</h3>
+            <p>A rhythm game about video editing, playable right here. A beat plays, the timeline rolls, and you make each cut exactly on the beat. The music is synthesised live in code, and every hit is timed against the audio clock, not the screen.</p>
+            <div class="tags"><span>Game</span><span>Web Audio</span><span>Canvas</span><span>Vanilla JS</span></div>
           </div>
           <div class="stage">
-            <div class="window" id="win">
-              <div class="win-bar"><i></i><i></i><i></i><span>stock-control / dashboard</span><span class="sample">Sample data</span></div>
-              <div class="win-body">
-                <div class="kpis">
-                  <div class="kpi"><small>Items</small><b>248</b></div>
-                  <div class="kpi"><small>Low stock</small><b style="color:var(--warn)">12</b></div>
-                  <div class="kpi"><small>Out</small><b style="color:var(--hot)">3</b></div>
-                </div>
-                <div class="table-wrap">
-                  <table>
-                    <thead><tr><th>SKU</th><th>Item</th><th class="num">Qty</th><th>Level</th><th>Status</th></tr></thead>
-                    <tbody>
-                      <tr><td>SK-1042</td><td>USB-C cable 1m</td><td class="num">164</td><td><div class="bar"><i style="width:82%"></i></div></td><td><span class="pill ok">In stock</span></td></tr>
-                      <tr><td>SK-2210</td><td>Wireless mouse</td><td class="num">9</td><td><div class="bar"><i style="width:18%"></i></div></td><td><span class="pill low">Low</span></td></tr>
-                      <tr><td>SK-3307</td><td>HDMI adapter</td><td class="num">57</td><td><div class="bar"><i style="width:57%"></i></div></td><td><span class="pill ok">In stock</span></td></tr>
-                      <tr><td>SK-4158</td><td>Laptop stand</td><td class="num">0</td><td><div class="bar"><i style="width:0"></i></div></td><td><span class="pill out">Out</span></td></tr>
-                    </tbody>
-                  </table>
+            <div class="window game-win">
+              <div class="win-bar"><i></i><i></i><i></i><span>cut-on-the-beat.seq</span><span class="sample">Playable</span></div>
+              <div class="win-body game-body">
+                <div class="game" id="game">
+                  <canvas role="img" aria-label="Cut on the Beat: a scrolling video timeline with cut markers passing a playhead"></canvas>
+                  <div class="game-ui" aria-live="polite">
+                    <p class="game-kicker"></p>
+                    <h4 class="game-title"></h4>
+                    <p class="game-msg"></p>
+                    <button class="btn primary game-btn" type="button">Play</button>
+                    <p class="game-best"></p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -234,5 +228,6 @@ if(!f&&(location.hash||matchMedia('(prefers-reduced-motion: reduce)').matches))d
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="js/main.js"></script>
+<script src="js/game.js"></script>
 </body>
 </html>
