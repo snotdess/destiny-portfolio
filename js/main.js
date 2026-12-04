@@ -226,10 +226,11 @@ const GALAXY_VIDEOS = [
   try{
     if(!window.THREE) throw new Error('no three');
     const canvas = document.getElementById('gl');
-    // No full-canvas antialiasing (cards draw their own smooth edges) and resolution capped at 1.25x:
-    // the graphics chip also decodes the videos, so drawing must leave it headroom.
+    // No full-canvas antialiasing (cards draw their own smooth edges). Resolution follows the screen up to
+    // 2x; the quality ladder below lowers it on devices that can't keep up (the graphics chip also decodes
+    // the videos, so drawing must leave it headroom).
     const renderer = new THREE.WebGLRenderer({canvas,antialias:false,alpha:true,powerPreference:'high-performance'});
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+    renderer.setPixelRatio(Math.min(devicePixelRatio,2));
     renderer.setSize(innerWidth,innerHeight,false);
     const scene = new THREE.Scene();
     // Orthographic camera in CSS pixels, origin at the screen center, y up.
@@ -324,7 +325,9 @@ const GALAXY_VIDEOS = [
     function drawAtlas(){ for(let i=0;i<thumbs.length;i++) drawCell(i); }
     drawAtlas();
     const tex = new THREE.CanvasTexture(atlas);
-    tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+    // mipmaps: cards are usually drawn smaller than their atlas cell, and without them shrinking a picture
+    // skips pixels, which reads as jagged and low-res. The atlas only changes while pictures load.
+    tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true;
     tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ drawAtlas(); tex.needsUpdate = true; });
 
@@ -831,7 +834,7 @@ const GALAXY_VIDEOS = [
        never steps back up during a visit (each change is a small hitch). Strong computers stay on rung 0.
        Every rung keeps the galaxy redrawing on every screen refresh: lower resolution with smooth motion
        felt far better than sharp cards moving at half rate (tested by eye on an Intel laptop + touchpad). */
-    const prBase = Math.min(devicePixelRatio, 1.25);
+    const prBase = Math.min(devicePixelRatio, 2);
     const TIERS = [
       {pr: 1,   vidHold: false},   // 0 full quality
       {pr: 1,   vidHold: true},    // 1 video cards hold their frame while scrolling, play on after
@@ -846,13 +849,16 @@ const GALAXY_VIDEOS = [
     perfInfo.gpu = (()=>{ try{ const c = renderer.getContext(), d = c.getExtension('WEBGL_debug_renderer_info');
       return d ? c.getParameter(d.UNMASKED_RENDERER_WEBGL) : '?'; }catch(e){ return '?'; } })();
     // Where to start, so weaker devices don't stutter for the first seconds while it adapts:
-    // - integrated / phone graphics chips start at rung 2; low-power phones at least rung 1
-    // - a device that already settled on a rung in the last 7 days starts there (remembered in this browser only)
-    if(/Intel|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Microsoft Basic/i.test(perfInfo.gpu)) tier = 2;
-    if(isMobile() && (navigator.hardwareConcurrency || 8) <= 4) tier = Math.max(tier, 1);
-    const QKEY = 'galaxy-quality-v1';
+    // - integrated / phone graphics chips start at rung 1 (full resolution, videos hold while scrolling);
+    //   low-power phones (4 cores or fewer) at rung 2
+    // - a device that settled on a rung in the last 7 days starts one rung above it (remembered in this
+    //   browser only), so it can climb back if the earlier visit was a bad moment
+    if(/Intel|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Microsoft Basic/i.test(perfInfo.gpu)) tier = 1;
+    if(isMobile() && (navigator.hardwareConcurrency || 8) <= 4) tier = Math.max(tier, 2);
+    const QKEY = 'galaxy-quality-v2';   // v1 could get stuck on the lowest rung; v2 starts everyone fresh
+    try{ localStorage.removeItem('galaxy-quality-v1'); }catch(e){}
     try{ const q = JSON.parse(localStorage.getItem(QKEY) || 'null');
-      if(q && Date.now() - q.t < 7*864e5 && q.tier >= 0 && q.tier < TIERS.length) tier = Math.max(tier, q.tier); }catch(e){}
+      if(q && Date.now() - q.t < 7*864e5 && q.tier >= 0 && q.tier < TIERS.length) tier = Math.max(tier, q.tier - 1); }catch(e){}
     perfInfo.pr = () => forcedPR || tierPR(tier);
     perfInfo.tier = () => tier;
     // testing hooks for the ?perf readout, e.g. __galaxyPR(.5) or __galaxyTier(3)
@@ -863,23 +869,36 @@ const GALAXY_VIDEOS = [
       window.__galaxyTest = testOpts;   // e.g. __galaxyTest.noBoost = true
     }
     if(tierPR(tier) !== prBase){ renderer.setPixelRatio(tierPR(tier)); renderer.setSize(innerWidth, innerHeight, false); }
+    let cleanWins = 0, climbs = 0, droppedAfterClimb = false, settleUntil = 0;
+    const setTier = (next)=>{
+      const oldPR = tierPR(tier); tier = next;
+      try{ localStorage.setItem(QKEY, JSON.stringify({tier, t: Date.now()})); }catch(e){}
+      if(tierPR(tier) !== oldPR && !forcedPR){ renderer.setPixelRatio(tierPR(tier)); renderer.setSize(innerWidth, innerHeight, false); }
+      settleUntil = performance.now() + 1500;   // a resolution change is itself a hitch: don't judge it
+    };
     function adaptResolution(gapMs, nowMs){
       // Ignore pauses that aren't the graphics chip being slow: a covered or background window makes the
       // browser throttle frames (100ms+), and judging those dropped the resolution for nothing.
-      if(gapMs <= 0 || gapMs > 100 || document.hidden || !document.hasFocus()) return;
+      if(gapMs <= 0 || gapMs > 100 || document.hidden || !document.hasFocus() || nowMs < settleUntil) return;
       // Count late frames over 1-second windows. A device that can't keep up is late on a large share of
       // frames all the time; a fast one only has the odd one-off hitch (an image decoding, a video
       // starting), which must not cost it quality for the rest of the visit.
-      winFrames++; if(gapMs > frameBudget*1.5) winLate++;
+      // "Late" means slower than 60fps-ish: on a 120/144Hz screen, missing an occasional 7ms refresh still
+      // looks smooth, and chasing it used to drag sharp cards down to the lowest rung.
+      winFrames++; if(gapMs > Math.max(frameBudget, 1000/60)*1.5) winLate++;
       if(!winStart) winStart = nowMs;
       if(nowMs - winStart < 1000 || winFrames < 30) return;
       const share = winLate/winFrames;
       winStart = nowMs; winFrames = 0; winLate = 0;
-      if(!(share > .1 && tier < TIERS.length - 1)) return;   // more than 10% of frames late
-      const oldPR = tierPR(tier);
-      tier = Math.min(TIERS.length - 1, tier + (share > .4 ? 2 : 1));   // clearly struggling: jump two rungs
-      try{ localStorage.setItem(QKEY, JSON.stringify({tier, t: Date.now()})); }catch(e){}
-      if(tierPR(tier) !== oldPR && !forcedPR){ renderer.setPixelRatio(tierPR(tier)); renderer.setSize(innerWidth, innerHeight, false); }
+      if(share > .1 && tier < TIERS.length - 1){             // more than 10% of frames late: step down
+        cleanWins = 0; if(climbs) droppedAfterClimb = true;
+        setTier(Math.min(TIERS.length - 1, tier + (share > .4 ? 2 : 1)));   // clearly struggling: jump two rungs
+        return;
+      }
+      // Comfortably on time for 6 seconds in a row: try one rung sharper (at most twice a visit, and never
+      // again once a climb had to be undone, so it can't see-saw).
+      cleanWins = share < .03 ? cleanWins + 1 : 0;
+      if(cleanWins >= 6 && tier > 0 && climbs < 2 && !droppedAfterClimb){ cleanWins = 0; climbs++; setTier(tier - 1); }
     }
     gl = function(time){
       if(lastTime) adaptResolution(time - lastTime, time);
