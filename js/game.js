@@ -2,11 +2,9 @@
    A small rhythm game that lives in the Project 01 window.
    A timeline scrolls under a fixed playhead while a real recording plays; press any key, click or tap
    as each cut marker crosses the playhead.
-   - Two public-domain recordings (Musopen): Offenbach's Can-Can (easy) and Grieg's In the Hall of the
-     Mountain King (hard, and it keeps speeding up). Each file is trimmed to the section that is played,
-     and only downloaded when the visitor picks that song.
-   - The charts were built offline from the recordings themselves: Can-Can from its beat grid, Mountain
-     King from its note attacks, so the cuts follow the music as it accelerates.
+   - The music is a public-domain recording (Musopen) of Grieg's In the Hall of the Mountain King, trimmed
+     to its closing minute and only downloaded when the visitor presses Play.
+   - The chart was built offline from the recording's own note attacks, so the cuts speed up with the music.
    - Timing is judged against the audio clock (not the screen), corrected for the device's output
      latency and for how long the input event took to arrive.
    - It only listens to the keyboard while a round is running, pauses itself if the visitor scrolls
@@ -29,9 +27,7 @@
      stamped them; it reads an attack ~33 ms early (measured with a synthetic click), so that's added back. ----- */
   const ms = s=>s.split(',').map(v=>v/1000 + .033);
   const SONGS = [
-    {id:'cancan', name:'Can-Can', by:'Offenbach', level:'Easy', file:'audio/can-can.mp3', ci:.5,
-     notes:ms('3084,3572,4081,4590,5089,5588,6097,6616,7124,7643,8162,8681,9180,9679,10177,10666,11135,11604,12083,12552,13061,13580,14099,14607,15126,15635,16134,16633,17152,17670,18189,18698,19217,19726,20235,20743,21202,21671,22140,22619,23118,23637,24146,24645,25153,25662,26161,26640,27119,27608,28127,28635,29144,29623,30112,30611,31110,31599,32098,32577,33065,33544,34023,34512,35001,35490,35979,36468,36947,37445,37944,38433,38962,39471,39970,40479,40987,41516,42045,42554,43043,43532,44021,44509,45018,45517,46016,46525,47034,47513')},
-    {id:'mountain', name:'Mountain King', by:'Grieg', level:'Hard', file:'audio/mountain-king.mp3', ci:.56,
+    {id:'mountain', name:'Mountain King', by:'Grieg', file:'audio/mountain-king.mp3', ci:.56,
      notes:ms('3290,3510,3721,4120,4538,4778,4968,5147,5356,5575,5775,5984,6234,6593,7042,7391,7602,7850,8159,8400,8608,8909,9177,9676,10035,10394,10823,11164,11572,11912,12340,12700,13069,13407,13837,14136,14555,14894,15323,15612,16121,16301,16721,17030,17219,17448,17758,18246,18477,18956,19204,19424,19724,19914,20322,20602,20911,21301,21709,21978,22358,22697,23066,23376,23804,24103,24602,24802,25171,25501,25840,26179,26429,26828,27186,27505,27846,28124,28554,28813,29153,29471,29850,30159,30510,30828,31188,31486,31896,32156,32534,32834,33373,33831,34111,34430,34750,35179,35447,35798,36046,36406,36706,37064,37313,37563,37962,38262,38611,38980,39259,39598,39897,40147,40507,40865,41125,41514,41744,42133,42363,42741,42980,43240,43569,43750,44158,44478,44757,44937,45336,46223,46492,47192,47441,48199,48478,48738,49008,49417,49695,50155,50403,51122,51352,52110,52539,52838,53307,53576,53836,54026,54286,55003,55203,55921,56161,56431,56680,56930,57179,57427,57677,59324,59574,59812,60062,60591,60901')}
   ];
   SONGS.forEach(s=>{ s.end = s.notes[s.notes.length - 1] + 2.2; s.buf = null; s.wave = null; });
@@ -174,7 +170,7 @@
     const prev = best[song.id], isBest = !prev || score > prev.score;
     if(isBest){ best[song.id] = {score, grade}; try { localStorage.setItem('cotb-best', JSON.stringify(best)); } catch(e){} }
     showUI(grade, score.toLocaleString('en-US') + ' pts',
-      `${song.name} · ${Math.round(acc*100)}% accuracy · ${nPerfect} perfect · ${nGood} good · ${nMiss} missed · best combo ${maxCombo}`,
+      `${Math.round(acc*100)}% accuracy · ${nPerfect} perfect · ${nGood} good · ${nMiss} missed · best combo ${maxCombo}`,
       null, isBest ? 'New best!' : '');
     setSongs(true);
     draw(song.end, false);
@@ -185,36 +181,28 @@
     uiBest.textContent = bestTxt || '';
   }
 
-  // song picker: one button per song, showing its level and the visitor's best
-  const songsEl = document.createElement('div'); songsEl.className = 'game-songs';
-  SONGS.forEach(s=>{
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'game-song';
-    b.innerHTML = '<b></b><span></span>';
-    b.querySelector('b').textContent = s.name;
-    b.addEventListener('click', ()=>pick(s));
-    s.btn = b; songsEl.appendChild(b);
-  });
-  uiBest.after(songsEl);
+  // the Play button, the visitor's best and the recording credit, shown between rounds
   const credit = document.createElement('p'); credit.className = 'game-credit';
-  credit.textContent = 'Public-domain recordings via Musopen';
-  songsEl.after(credit);
+  credit.textContent = 'Recording: Musopen (public domain)';
+  uiBest.after(credit);
   function setSongs(on){
-    songsEl.hidden = !on; credit.hidden = !on;
-    SONGS.forEach(s=>{
-      const b = best[s.id];
-      s.btn.querySelector('span').textContent = s.by + ' · ' + s.level + (b ? ' · best ' + b.score.toLocaleString('en-US') : '');
-      s.btn.classList.toggle('last', mode === 'end' && s === song);
-    });
+    credit.hidden = !on;
+    if(!on) return;
+    uiBtn.hidden = false; uiBtn.textContent = mode === 'end' ? 'Play again' : 'Play';
+    const b = best[song.id];
+    if(!uiBest.textContent && b) uiBest.textContent = `Best: ${b.score.toLocaleString('en-US')} · ${b.grade}`;
   }
   function showIdle(){
     showUI('Playable · sound on', 'Cut on the Beat',
-      touchOnly ? 'Tap as each cut hits the playhead.' : 'Press any key (or click) as each cut hits the playhead. Pick a song:');
+      "Grieg's In the Hall of the Mountain King, and it keeps speeding up. " +
+      (touchOnly ? 'Tap' : 'Press any key (or click)') + ' as each cut hits the playhead.');
     setSongs(true);
   }
   showIdle();
 
   uiBtn.addEventListener('click', ()=>{
     if(mode === 'paused') resume();
+    else if(mode === 'idle' || mode === 'end') pick(song);
     else if(mode === 'ready'){ ac.resume().then(()=>{ if(mode === 'ready') start(); }, ()=>{}); }
   });
 

@@ -157,16 +157,9 @@ h2{font-family:var(--font-display);font-weight:800;font-size:var(--step-2);line-
 .game-btn[hidden]{display:none}
 .game-best{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.1em;color:var(--ice) !important}
 .game-best:empty{display:none}
-.game-songs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
-.game-songs[hidden],.game-credit[hidden]{display:none}
-.game-song{font:inherit;color:var(--fg);cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:150px;padding:11px 18px;border-radius:14px;border:1px solid var(--line);background:rgba(238,234,246,.05);text-align:left;transition:transform .2s,border-color .2s,background .2s}
-.game-song b{font-family:var(--font-display);font-weight:700;font-size:.92rem;letter-spacing:-.01em}
-.game-song span{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.08em;color:var(--muted)}
-.game-song:hover,.game-song:focus-visible{border-color:var(--hot);background:rgba(255,61,127,.1);transform:translateY(-2px)}
-.game-song.last{border-color:rgba(238,234,246,.35)}
+.game-credit[hidden]{display:none}
 .work .game-ui .game-credit{max-width:none;font-family:var(--font-mono);font-size:.6rem;letter-spacing:.1em;color:var(--muted);opacity:.7}
-@media (max-width:600px){.game{aspect-ratio:4/3}.game-ui{gap:6px;padding:12px}.game-msg{font-size:.78rem}.game-song{min-width:0;flex:1 1 0;padding:8px 11px}.game-song b{font-size:.8rem}.game-song span{font-size:.58rem;letter-spacing:.04em}.game-songs{gap:8px;flex-wrap:nowrap;width:100%;max-width:340px;margin-top:2px}.game-title{font-size:1.15rem}}
-.window.shot{display:block;text-decoration:none;color:inherit}
+@media (max-width:600px){.game{aspect-ratio:4/3}.game-ui{gap:6px;padding:12px}.game-msg{font-size:.78rem}.window.shot{display:block;text-decoration:none;color:inherit}
 .window.shot img{display:block;width:100%;height:auto}
 @media (min-width:901px){.work-grid.flip{grid-template-columns:1.15fr 1fr}.work-grid.flip .stage{order:-1}}
 @media (max-width:900px){.work-grid{grid-template-columns:1fr}}
