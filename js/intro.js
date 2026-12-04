@@ -3,7 +3,10 @@
    resolves left to right into the hero name, landing on the exact pixels of the real <h1>.
    On "cut", the dust bursts outward along the galaxy's spin, the backdrop fades and the real name
    takes its place, and the card galaxy starts its reveal from behind it.
-   - Click, tap, scroll or press any key to skip.
+   - First visit of a browser session: at 100% the name holds as a title screen ("Press any key to play",
+     "Tap anywhere to play" on touch-only devices) until any key, click, tap, scroll or swipe.
+     Later loads in the same session run straight through.
+   - Click, tap, scroll or press any key during loading to skip.
    - Skipped automatically for reduced-motion users and deep links (#work)
      (decided by the small script in <head>, so those visitors never see a flash of it).
    - ?intro forces it even then.
@@ -27,6 +30,16 @@
   const pctEl = el.querySelector('.intro-pct'), labelEl = el.querySelector('.intro-label');
   const barEl = el.querySelector('.intro-bar i'), tcEl = el.querySelector('.intro-tc');
   const skipBtn = el.querySelector('.intro-skip');
+  const pressEl = el.querySelector('.intro-press'), pressTxt = el.querySelector('.intro-press-txt');
+  // Title screen ("press any key to play") only on the first visit of a browser session;
+  // reloads and return visits in the same session run straight through.
+  const SEEN = 'introPlayed';
+  let gate = true;
+  try { gate = !sessionStorage.getItem(SEEN); } catch(e){}
+  const markSeen = ()=>{ try { sessionStorage.setItem(SEEN, '1'); } catch(e){} };
+  // touch-only devices tap; anything with a mouse or trackpad gets "press any key" (a tap still works there too)
+  const touchOnly = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+  if(pressTxt && touchOnly) pressTxt.textContent = 'Tap anywhere to play';
   const h1 = document.querySelector('.hero h1');
   if(h1) h1.style.opacity = '0';
 
@@ -140,8 +153,13 @@
   const mouse = {x:-9999, y:-9999};
   const onMove = e => { mouse.x = e.clientX; mouse.y = e.clientY; };
   const onSkip = e => {
-    if(e && e.type === 'keydown' && [' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'End', 'Home'].includes(e.key)) e.preventDefault();
-    beginExit(true);
+    if(e && e.type === 'keydown'){
+      // a lone modifier (e.g. Alt while alt-tabbing away) isn't a "press"
+      if(phase === 'await' && ['Alt', 'Control', 'Meta', 'Shift', 'AltGraph', 'OS'].includes(e.key)) return;
+      if([' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'End', 'Home'].includes(e.key)) e.preventDefault();
+    }
+    // on the title screen the press plays the full cut; earlier input skips the intro quickly
+    beginExit(phase !== 'await');
   };
   addEventListener('pointermove', onMove, {passive:true});
   addEventListener('pointerdown', onSkip);
@@ -175,7 +193,8 @@
   function beginExit(skipped){
     if(phase === 'exit') return;
     phase = 'exit'; fast = !!skipped; exitAt = last || performance.now();
-    api.revealed = true;
+    api.revealed = true; markSeen();
+    el.classList.remove('await');
     el.classList.add('out'); if(fast) el.classList.add('fast');
     setLabel('Play'); pctEl.textContent = '100%'; barEl.style.transform = 'scaleX(1)';
     const cx = W/2, cy = H/2;
@@ -187,6 +206,12 @@
     }
     if(h1){ h1.style.transition = `opacity ${fast ? .3 : .55}s ease ${fast ? 0 : .05}s`; h1.style.opacity = '1'; }
     resolveReveal();
+  }
+  // 100%: hold the finished name on screen like a game's title screen until the visitor presses something
+  function awaitPress(){
+    phase = 'await'; setLabel('Ready');
+    el.classList.add('await');
+    if(pressEl) pressEl.addEventListener('click', ()=>beginExit(false));
   }
   function finish(){
     removeEventListener('pointermove', onMove);
@@ -221,18 +246,18 @@
       if(assignTargets(true)){ targeted = true; phase = 'form'; formStart = t; setLabel('Rendering'); }
       else if(t > 1.5) beginExit(false);   // nothing to land on: just reveal the site
     }
-    const formT = phase === 'form' || phase === 'hold' ? t - formStart : 0;
+    const formT = phase === 'form' || phase === 'hold' || phase === 'await' ? t - formStart : 0;
     const formed = targeted && formT > maxDelay + .95;
     if(phase === 'form' && formed && loaded && t > MIN_TOTAL - HOLD){ phase = 'hold'; readyAt = t; setLabel('Ready'); }
-    if(phase === 'hold' && t - readyAt > HOLD) beginExit(false);
-    if(phase !== 'exit' && t > HARD_CAP) beginExit(false);
+    if(phase === 'hold' && t - readyAt > HOLD) gate ? awaitPress() : beginExit(false);
+    if((phase === 'dust' || phase === 'form' || phase === 'hold') && t > HARD_CAP) targeted && gate ? awaitPress() : beginExit(false);
 
     // progress readout tracks real milestones (fonts, page load, letters formed)
     if(phase !== 'exit'){
       const target = Math.min(.35, .12 + t*.12) + (fontsReady ? .15 : 0) + (loaded ? .3 : 0)
         + (targeted ? Math.min(1, formT/(maxDelay + .95))*.2 : 0);
       shown += (Math.min(1, target) - shown)*(1 - Math.exp(-dt*7));
-      if(phase === 'hold') shown = 1;
+      if(phase === 'hold' || phase === 'await') shown = 1;
       pctEl.textContent = String(Math.floor(shown*100)).padStart(3, '0') + '%';
       barEl.style.transform = `scaleX(${shown.toFixed(3)})`;
     }
