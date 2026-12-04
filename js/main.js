@@ -1067,6 +1067,9 @@ const GALAXY_VIDEOS = [
     tick();
     cx += (tx-cx)*.2; cy += (ty-cy)*.2;
     cur.style.transform = `translate(${cx}px,${cy}px)`;
+    if(document.documentElement.classList.contains('light')){   // in the light dimension: the galaxy rests
+      galaxySleep(); lastRaf = 0; requestAnimationFrame(loop); return;
+    }
     if(galaxyAsleep){
       if(scrollY > innerHeight*1.1){ lastRaf = 0; requestAnimationFrame(loop); return; }   // below the hero: nothing to draw
       galaxyWake();

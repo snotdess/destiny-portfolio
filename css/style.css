@@ -307,3 +307,54 @@ body.over-video .cursor{width:70px;height:70px;margin:-35px 0 0 -35px;background
 .intro.out .intro-hud{animation:cutMain .4s steps(1)}
 .intro.fast .intro-bg{transition-duration:.35s;transition-delay:0s}
 @media (max-width:760px){.intro-top .seq{display:none}.intro-top,.intro-bottom{left:22px;right:22px}.intro-skip{right:calc(max(16px,3vw) + 22px)}}
+
+/* ---------- the light dimension ("The Empyrean", js/empyrean.js) ---------- */
+.dim{display:inline-flex;align-items:center;gap:9px;font:inherit;font-family:var(--font-mono);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--fg);background:rgba(255,236,190,.06);border:1px solid rgba(255,222,160,.35);border-radius:999px;padding:7px 14px 7px 10px;cursor:pointer;white-space:nowrap;
+  transition:background .25s,border-color .25s,box-shadow .25s}
+.dim:hover{background:rgba(255,236,190,.14);border-color:rgba(255,222,160,.7);box-shadow:0 0 22px rgba(255,214,140,.25)}
+.dim i{position:relative;width:14px;height:14px;border-radius:50%;border:1.5px solid #f3d38c;box-shadow:0 0 10px rgba(255,214,140,.7)}
+.dim i::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#fff6dc}
+@media (max-width:520px){.tc{display:none}.mark{white-space:nowrap}}
+
+.veil{position:fixed;z-index:90;pointer-events:none;left:50%;top:50%;border-radius:50%}
+.veil.to-light{width:24px;height:24px;background:#fffdf7;transform:translate(-50%,-50%) scale(0);
+  box-shadow:0 0 18px 8px #fffaf0,0 0 60px 26px rgba(255,226,170,.75),0 0 140px 60px rgba(255,214,150,.35)}
+.veil.to-dark{width:150vmax;height:150vmax;transform:translate(-50%,-50%);background:transparent;
+  box-shadow:0 0 0 200vmax #08070f,inset 0 0 90px 70px #08070f}
+
+.sky,#light{display:none}
+html.light{
+  --ink:#f6f0e6;--panel:rgba(255,252,246,.9);--fg:#221c2d;--muted:#6c6377;--line:rgba(34,28,45,.14);
+  --hot:#b4536d;--ice:#3d76a6;--vio:#7660b4;--ok:#357f62;--warn:#a06c16;--gold:#a87420;
+  color-scheme:light}
+.light #gl,.light .fallback-blob{display:none}
+.light .sky{display:block;position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 62% at 50% 46%,#fffdf8 0%,#f8f1e4 45%,#ece0cc 100%)}
+.sky i{position:absolute;inset:0}
+.sky-dawn{background:radial-gradient(ellipse 72% 64% at 50% 46%,#fffbf4 0%,#fbe9da 38%,#f0d2d2 70%,#dccbe4 100%)}
+.sky-dusk{opacity:0;background:linear-gradient(to bottom,#f5f0f8 0%,#e6e0f2 55%,#d6d0ec 100%)}
+.light #light{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:1}
+
+.light .top{background:linear-gradient(to bottom,rgba(248,242,232,.9),rgba(248,242,232,0))}
+.light .mark i{background:var(--gold);box-shadow:0 0 14px rgba(214,168,80,.9)}
+.light .dim{background:rgba(255,253,248,.7);border-color:rgba(34,28,45,.2)}
+.light .dim:hover{border-color:rgba(34,28,45,.45);box-shadow:none}
+.light .dim i{border-color:#2a2236;box-shadow:none}
+.light .dim i::after{background:#2a2236;inset:4px}
+.light h1{font-weight:400;letter-spacing:-.02em}
+.light .hero-inner::before{background:radial-gradient(closest-side,rgba(255,252,245,.82),rgba(255,252,245,.42) 55%,transparent)}
+.light .hero h1{text-shadow:0 0 40px rgba(255,250,240,.95)}
+.light .hero .btn.ghost{background:rgba(255,252,246,.8)}
+.light .reel{background:rgba(255,251,244,.82)}
+.light .lane{background:rgba(34,28,45,.04)}
+.light .scroller.follow .track-name{--hdr:#f7f1e6}
+.light .window{background:rgba(255,252,246,.95);box-shadow:0 40px 90px -30px rgba(176,120,40,.3),0 30px 60px -30px rgba(120,100,180,.22)}
+.light footer{background:rgba(255,251,244,.72)}
+.light .cursor{mix-blend-mode:normal;border-color:rgba(34,28,45,.5)}
+.light .cursor.big{background:rgba(214,168,80,.22)}
+.light .glitch:hover::before,.light .glitch:hover::after,.light .cut-glitch::before,.light .cut-glitch::after{mix-blend-mode:multiply}
+.light .lightbox{background:rgba(246,240,230,.9)}
+.light .playhead{box-shadow:0 0 10px rgba(214,168,80,.7)}
+/* the game is a dark screen inside a light window: give it back the dark palette */
+.light .game{--ink:#08070f;--fg:#eeeaf6;--muted:#9d98b6;--line:rgba(238,234,246,.12);--hot:#ff3d7f;--ice:#38e1ff;--vio:#8a5cff;--ok:#3ddc97;--warn:#ffb547;color:var(--fg)}
