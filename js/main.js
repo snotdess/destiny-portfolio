@@ -160,9 +160,22 @@ const GALAXY_VIDEOS = [
         gsap.from('h1 .line > span',{yPercent:105,duration:1.2,ease:'expo.out',stagger:.1,delay:.15});
         gsap.from(heroBits,{y:24,duration:1,ease:'power3.out',stagger:.08,delay:.45});
       }
+      // gentle drift on section headings; kept under the heading's 22px bottom margin so it never
+      // slides onto the paragraph below, even mid-scroll
       gsap.utils.toArray('section h2').forEach(h=>{
-        gsap.fromTo(h,{y:40},{y:-10,ease:'none',scrollTrigger:{trigger:h,start:'top bottom',end:'bottom top',scrub:true}});
+        gsap.fromTo(h,{y:16},{y:-10,ease:'none',scrollTrigger:{trigger:h,start:'top bottom',end:'bottom top',scrub:true}});
       });
+    }
+    // Scroll positions are measured once at startup; the page keeps moving after that (web fonts
+    // swapping in, the intro finishing, images and the game window sizing themselves), which left
+    // every scroll effect aimed at the wrong spot. Re-measure whenever the page's height changes.
+    let rt = 0;
+    const remeasure = ()=>{ clearTimeout(rt); rt = setTimeout(()=>ScrollTrigger.refresh(), 150); };
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
+    if(intro.done) intro.done.then(remeasure);
+    if('ResizeObserver' in window){
+      let lastH = 0;
+      new ResizeObserver(()=>{ const h = document.body.scrollHeight; if(Math.abs(h - lastH) > 2){ lastH = h; remeasure(); } }).observe(document.body);
     }
   } else { setPlayhead(.35); }
   setPlayhead(0);
