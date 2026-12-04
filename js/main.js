@@ -66,11 +66,12 @@ const GALAXY_VIDEOS = [
   /* ---------- role scramble ---------- */
   const roles = ['Software engineer','AI-driven developer','Video editing specialist','Gamer'];
   const roleEl = document.getElementById('role');
-  const glyphs = '!<>-_\\/[]{}=+*^?#01';
+  const darkGlyphs = '!<>-_\\/[]{}=+*^?#01', lightGlyphs = '·✦✧˚∙∘⋆';   // light world: sparkles, not code
   let ri = 0;
   function scrambleTo(text){
     const from = roleEl.textContent, len = Math.max(from.length,text.length);
     let frame = 0; const total = 22;
+    const glyphs = document.documentElement.classList.contains('light') ? lightGlyphs : darkGlyphs;
     (function step(){
       let out='';
       for(let i=0;i<len;i++){
@@ -1036,6 +1037,7 @@ const GALAXY_VIDEOS = [
     function cut(sec, i){
       const now = performance.now();
       if(now - lastCut < 700 || now - t0 < 1000) return; // no cut on page load or rapid jumps
+      if(document.documentElement.classList.contains('light')) return;   // the light world doesn't glitch
       lastCut = now;
       label.textContent = '■ CUT ' + pad(i+1) + ' / ' + sec.id.toUpperCase();
       restart(cutEl, 'on');

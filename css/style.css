@@ -342,8 +342,8 @@ html.light{
 .light .dim:hover{border-color:rgba(34,28,45,.45);box-shadow:none}
 .light .dim i{border-color:#2a2236;box-shadow:none}
 .light .dim i::after{background:#2a2236;inset:4px}
-.light h1{font-weight:400;letter-spacing:-.02em}
-.light .hero-inner::before{background:radial-gradient(closest-side,rgba(255,252,245,.82),rgba(255,252,245,.42) 55%,transparent)}
+
+.light .hero-inner::before{background:radial-gradient(closest-side,rgba(255,252,245,.5),rgba(255,252,245,.18) 60%,transparent)}
 .light .hero h1{text-shadow:0 0 40px rgba(255,250,240,.95)}
 .light .hero .btn.ghost{background:rgba(255,252,246,.8)}
 .light .reel{background:rgba(255,251,244,.82)}
@@ -358,3 +358,36 @@ html.light{
 .light .playhead{box-shadow:0 0 10px rgba(214,168,80,.7)}
 /* the game is a dark screen inside a light window: give it back the dark palette */
 .light .game{--ink:#08070f;--fg:#eeeaf6;--muted:#9d98b6;--line:rgba(238,234,246,.12);--hot:#ff3d7f;--ice:#38e1ff;--vio:#8a5cff;--ok:#3ddc97;--warn:#ffb547;color:var(--fg)}
+/* light-world type: an engraved-book Garamond for headings (fetched on crossing over), letterspaced
+   capitals for the labels instead of terminal mono, gold instead of neon. Body text stays Manrope. */
+html.light{--font-display:"Cormorant Garamond",Garamond,"Times New Roman",serif}
+.light .game{--font-display:"Unbounded","Arial Black",system-ui,sans-serif}
+.light .mark{font-weight:600;font-size:1.2rem;letter-spacing:.12em}
+.light h1{font-weight:500;font-size:calc(var(--step-hero)*1.2);line-height:.9;letter-spacing:-.01em}
+.light .outline{color:var(--gold);-webkit-text-stroke:0;font-style:italic;font-weight:400}
+.light .glitch:hover::before,.light .glitch:hover::after{content:none}
+.light h2{font-weight:500;font-size:calc(var(--step-2)*1.3);line-height:1;letter-spacing:-.01em}
+.light .work h3{font-weight:500;font-size:clamp(2.4rem,1.6rem + 3.2vw,4.2rem);letter-spacing:-.01em}
+.light .contact h2{font-size:clamp(3rem,1.4rem + 7vw,8rem);font-weight:400;line-height:.92}
+.light .contact h2 span{font-style:italic;background-image:linear-gradient(100deg,#a87420,#d9ae58 45%,#b4536d)}
+.light .btn{font-weight:600;font-size:1.02rem;letter-spacing:.06em}
+.light .reel-track span{font-weight:500;font-size:clamp(2rem,1.2rem + 3vw,3.6rem);letter-spacing:0}
+.light .reel-track span em{font-style:italic;color:var(--gold);-webkit-text-stroke:0}
+.light .reel-track span i{width:.26em;height:.26em;background:radial-gradient(circle,#fff8e6 25%,#d9ae58 75%);box-shadow:0 0 12px rgba(217,174,88,.7)}
+.light .email{font-weight:500;font-size:clamp(1.35rem,.8rem + 2.4vw,2.7rem);letter-spacing:0;border-bottom-color:var(--gold)}
+.light .email:hover{color:var(--gold);border-color:var(--gold)}
+.light .eyebrow,.light .label,.light .pno,.light .stack div span:first-child,.light .social span:first-child,.light footer .wrap,.light .dim{
+  font-family:var(--font-display);font-weight:600;font-size:.88rem;letter-spacing:.2em}
+.light .label,.light .social span:first-child{color:var(--gold)}
+.light .eyebrow::before{background:var(--gold)}
+.light .tags span{font-family:var(--font-display);font-weight:500;font-size:.98rem;letter-spacing:.04em}
+.light .role{font-family:var(--font-display);font-style:italic;font-size:calc(var(--step-1)*1.3)}
+.light .role .pre{display:none}
+.light #role{color:var(--gold)}
+.light .social:hover{border-color:var(--gold);color:var(--gold)}
+.light .hud{font-family:var(--font-display);font-weight:600;font-size:.85rem;letter-spacing:.14em;background:#fffaf0;color:var(--fg);border:1px solid rgba(168,116,32,.5)}
+.light-tip{display:none}
+.light .light-tip{display:block}
+/* cards pass behind the hero copy: a soft halo of light keeps it readable */
+.light .hero .lead,.light .hero .role,.light .hero .eyebrow{text-shadow:0 0 3px #fffaf2,0 0 10px #fffaf2,0 0 22px rgba(255,250,242,.9)}
+@media (max-width:520px){.light .eyebrow{font-size:.8rem;letter-spacing:.12em}.light .eyebrow::before{width:18px}}

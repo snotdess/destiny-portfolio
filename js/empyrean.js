@@ -224,6 +224,101 @@
       return p;
     })();
 
+    /* the work, set on the wheels: screenshots in ivory mats with a gilt edge, like small icons hung
+       on the rings. Four on the outer ring, four on the next, offset so they never stack. They face
+       the viewer as the wheels turn, and fold into the rings' beads as the wheels flatten. */
+    const KINRED = 'https://kinred.vercel.app', TALLY = 'https://tally-nine-eta.vercel.app';
+    const CARD_DEFS = [
+      {ring:0, src:'images/projects/kinred-home.jpg', label:'Kinred · home', link:KINRED},
+      {ring:0, src:'images/projects/tally-today.jpg', label:'Tally · today', link:TALLY},
+      {ring:0, src:'images/galaxy/kvaratskhelia-title-frame.jpg', label:'Edit · Kvaratskhelia', crop:[0,.018,1,.982], link:'#work'},
+      {ring:0, src:'images/galaxy/capcut-halftone-flow.jpg', label:'Edit · halftone print', crop:[0,.134,1,.283], link:'#work'},
+      {ring:1, src:'images/galaxy/kinred-requests.jpg', label:'Kinred · live requests', link:KINRED},
+      {ring:1, src:'images/galaxy/tally-week.jpg', label:'Tally · this week', crop:[.14,.04,.715,.775], link:TALLY},
+      {ring:1, src:'images/galaxy/capcut-bellingham-flow.jpg', label:'Edit · Bellingham', crop:[0,.147,1,.285], link:'#work'},
+      {ring:1, src:'images/galaxy/tally-cover.jpg', label:'Tally · notebook', crop:[.347,.102,.307,.755], link:TALLY},
+    ].filter((d, i) => density >= .6 || i % 4 !== 3);   // the lowest-power phones carry six
+    const CW = density >= 1 ? 560 : 400;   // texture width, in pixels
+    const cards = [];
+    CARD_DEFS.forEach((d, i)=>{
+      const onRing = CARD_DEFS.filter(x => x.ring === d.ring), slot = onRing.indexOf(d);
+      const angle = slot/onRing.length*TAU + (d.ring ? TAU/onRing.length/2 : 0) + .35;
+      const mat = new THREE.SpriteMaterial({transparent:true, opacity:0, depthTest:false, depthWrite:false});
+      const sp = new THREE.Sprite(mat);
+      sp.visible = false;
+      const R = RINGS[d.ring].r;
+      sp.position.set(Math.cos(angle)*R, Math.sin(angle)*R, 0);
+      rings[d.ring].holder.add(sp);
+      const card = {def:d, sp, aspect:1, ready:false};
+      cards.push(card);
+      if(location.protocol === 'file:') return;
+      const img = new Image();
+      img.onload = ()=>{
+        const [cx, cy, cw, ch] = d.crop || [0, 0, 1, 1];
+        const sx = cx*img.naturalWidth, sy = cy*img.naturalHeight, sw = cw*img.naturalWidth, sh = ch*img.naturalHeight;
+        const asp = Math.min(1.9, Math.max(.62, sw/sh));
+        const pad = Math.round(CW*.055), iw = CW - pad*2, ih = Math.round(iw/asp), H = ih + pad*2;
+        const c = document.createElement('canvas'); c.width = CW; c.height = H;
+        const g = c.getContext('2d');
+        g.fillStyle = '#fbf7ee'; g.fillRect(0, 0, CW, H);                       // ivory mat
+        const s = Math.max(iw/sw, ih/sh);                                       // cover-fit the picture
+        const dw = sw*s, dh = sh*s;
+        g.save(); g.beginPath(); g.rect(pad, pad, iw, ih); g.clip();
+        g.drawImage(img, sx, sy, sw, sh, pad + (iw - dw)/2, pad + (ih - dh)/2, dw, dh);
+        g.fillStyle = 'rgba(255,244,220,.12)'; g.fillRect(pad, pad, iw, ih);    // a breath of warm light over it
+        g.restore();
+        const gold = g.createLinearGradient(0, 0, CW, H);
+        gold.addColorStop(0, '#c99a3e'); gold.addColorStop(.5, '#f0d48c'); gold.addColorStop(1, '#a87420');
+        g.strokeStyle = gold; g.lineWidth = Math.max(2, CW/180);
+        g.strokeRect(g.lineWidth/2, g.lineWidth/2, CW - g.lineWidth, H - g.lineWidth);   // gilt outer edge
+        g.lineWidth = 1; g.strokeStyle = 'rgba(168,116,32,.55)';
+        g.strokeRect(pad - 3.5, pad - 3.5, iw + 7, ih + 7);                      // fine inner line
+        const tex = new THREE.CanvasTexture(c);
+        tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+        mat.map = tex; mat.needsUpdate = true;
+        card.aspect = CW/H; card.ready = true; sp.visible = true;
+      };
+      img.src = d.src;
+    });
+    const cardW = () => phone ? .34 : .36;   // in ring units (the outer ring's radius is 1)
+
+    // hover: a label follows the pointer; click opens the project
+    const tip = document.createElement('div');
+    tip.className = 'hud light-tip'; tip.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(tip);
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+    let hoverCard = null, ptrIn = false, px = 0, py = 0;
+    const cursorEl = document.querySelector('.cursor');
+    function pickCard(){
+      let hit = null;
+      if(ptrIn && running && scrollY < innerHeight*.6){
+        ray.setFromCamera(ndc, camera);
+        const live = cards.filter(c => c.sp.visible && c.sp.material.opacity > .5).map(c => c.sp);
+        const h = ray.intersectObjects(live, false)[0];
+        if(h) hit = cards.find(c => c.sp === h.object);
+      }
+      if(hit !== hoverCard){
+        hoverCard = hit;
+        tip.textContent = hit ? hit.def.label : '';
+        tip.style.transform = `translate(${px + 18}px,${py + 18}px)`;
+        tip.classList.toggle('on', !!hit);
+        if(cursorEl) cursorEl.classList.toggle('big', !!hit);
+      }
+    }
+    addEventListener('pointermove', e=>{
+      ptrIn = e.pointerType === 'mouse';
+      px = e.clientX; py = e.clientY;
+      ndc.set(px/innerWidth*2 - 1, -(py/innerHeight)*2 + 1);
+      if(hoverCard) tip.style.transform = `translate(${px + 18}px,${py + 18}px)`;
+    }, {passive:true});
+    addEventListener('click', e=>{
+      if(!hoverCard || !running || e.target.closest('a,button,input,textarea,.game')) return;
+      const link = hoverCard.def.link;
+      if(link[0] === '#'){ const el = document.querySelector(link); if(el) el.scrollIntoView({behavior: reduce ? 'auto' : 'smooth'}); }
+      else window.open(link, '_blank', 'noopener');
+    });
+    const wp = new THREE.Vector3();
+
     /* sizing: the wheels fill most of the screen's short side */
     let fit = 1;
     function resize(){
@@ -231,7 +326,7 @@
       renderer.setSize(innerWidth, innerHeight, false);
       camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
       const visH = 2*camera.position.z*Math.tan(camera.fov*Math.PI/360), visW = visH*camera.aspect;
-      fit = Math.min(visH*.4, visW*.45);
+      fit = Math.min(visH*.44, visW*.45);
       shared.uHalfH.value = innerHeight*pr()/2;
     }
     addEventListener('resize', ()=>{ if(running) resize(); });
@@ -252,14 +347,17 @@
     }
 
     let running = false, raf = 0, last = 0, formT0 = -1, clock = 0, smooth = scrollY;
+    const smooth01 = x => { x = Math.min(1, Math.max(0, x)); return x*x*(3 - 2*x); };
+    const floorOp = phone ? .3 : .38;   // how strongly the settled rings stay behind the rest of the page
     function frame(time){
       if(!running) return;
       raf = requestAnimationFrame(frame);
-      const s0 = scrollY/innerHeight;
-      if(s0 > 1.2){ canvas.style.visibility = 'hidden'; last = 0; return; }   // below the hero: sleep
-      canvas.style.visibility = '';
       if(document.hidden){ last = 0; return; }
-      if(last) watch(time - last, time);
+      // Below the hero the rings are a slow, calm backdrop: drawn at ~30fps, which leaves the graphics
+      // chip to the page (and looks the same, since nothing there moves fast).
+      const below = scrollY > innerHeight*1.1;
+      if(below && last && time - last < 31) return;
+      if(last && !below) watch(time - last, time);
       const dt = Math.min(.1, last ? (time - last)/1000 : 1/60); last = time;
       clock += dt*(reduce ? .25 : 1);
       if(formT0 < 0) formT0 = time;
@@ -268,29 +366,46 @@
 
       smooth += (scrollY - smooth)*(1 - Math.exp(-dt*10));
       const s = Math.max(0, smooth/innerHeight);
-      const flat = Math.min(1, s/.85), fl = flat*flat*(3 - 2*flat);   // wheels settle into the rose
-      const op = s < .7 ? 1 - s*.3 : Math.max(0, (1 - .7*.3)*(1.15 - s)/.45);
-      canvas.style.opacity = op.toFixed(3);
+      const fl = smooth01(s/.85);   // the wheels settle into the rose...
+      // ...and stay: no fade-out like the galaxy. They ease back to a soft backdrop behind the page.
+      canvas.style.opacity = (1 - (1 - floorOp)*smooth01(s/1.1)).toFixed(3);
 
       const k = 1 - Math.exp(-dt*3); ptr.ex += (ptr.x - ptr.ex)*k; ptr.ey += (ptr.y - ptr.ey)*k;
       world.scale.setScalar(fit*(1 + fl*.18));
       world.rotation.set(ptr.ey*.25*(1 - fl), ptr.ex*.3*(1 - fl), clock*.02);
       const ease = 1 - Math.pow(1 - form, 3);
-      rings.forEach(({cfg, holder, line}, i)=>{
+      rings.forEach(({cfg, holder, line})=>{
         const t = clock;
         holder.rotation.x = (cfg.ax*Math.sin(t*cfg.fx + cfg.px))*(1 - fl);
         holder.rotation.y = (cfg.ay*Math.sin(t*cfg.fy + cfg.py))*(1 - fl);
         holder.rotation.z = t*cfg.spin*.5;
         line.scale.setScalar(ease);
-        line.material.opacity = .28*ease;
+        line.material.opacity = (.28 + fl*.12)*ease;   // flat, the hairlines firm up: neat concentric circles
       });
       rose.material.uniforms.uFade.value = (.28 + .72*fl)*ease;
+
+      // cards arrive once the rings have formed, and fold into the rings as they flatten
+      const cardIn = smooth01((form - .55)/.45);
+      cards.forEach(c=>{
+        if(!c.ready) return;
+        const vis = cardIn*(1 - fl);
+        c.sp.visible = vis > .01;
+        if(!c.sp.visible) return;
+        const w = cardW()*(.55 + .45*cardIn)*(1 - fl*.8);
+        c.sp.scale.set(w, w/c.aspect, 1);
+        c.sp.getWorldPosition(wp);
+        const back = wp.z < 0;   // on the far side of its wheel: behind the dust, a little dimmer
+        c.sp.renderOrder = back ? 2.5 : 7.5;
+        c.sp.material.opacity = vis*(back ? .78 : 1);
+      });
+      pickCard();
+
       // the core starts as the white flash of the crossing and shrinks to a steady source
       const flash = 1 - form;
-      core.scale.setScalar(.85 + flash*flash*9 + Math.sin(clock*1.3)*.03);
-      core.material.opacity = 1;
+      core.scale.setScalar((.85 + flash*flash*9 + Math.sin(clock*1.3)*.03)*(1 - fl*.35));
       rays.rotation.z = clock*.015;
-      rays.material.uniforms.uOp.value = ease*(1 - fl*.5);
+      rays.material.uniforms.uOp.value = ease*(1 - fl);   // rays belong to the hero; the backdrop stays clean
+      rays.visible = fl < .99;
       motes.material.uniforms.uOp.value = ease;
       renderer.render(scene, camera);
     }
@@ -299,7 +414,7 @@
         running = true; if(fresh) formT0 = -1; last = 0; smooth = scrollY;
         resize(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
       },
-      hide(){ running = false; cancelAnimationFrame(raf); },
+      hide(){ running = false; cancelAnimationFrame(raf); hoverCard = null; tip.classList.remove('on'); },
       get rung(){ return rung; }
     };
   }
@@ -330,8 +445,29 @@
   const narrow = matchMedia('(max-width:520px)');
   narrow.addEventListener ? narrow.addEventListener('change', setLabel) : narrow.addListener(setLabel);
   function top(){ try{ scrollTo({top:0, behavior:'instant'}); }catch(e){ scrollTo(0, 0); } }
+  function swapCopy(toLight){
+    document.querySelectorAll('[data-light]').forEach(el=>{
+      if(el.dataset.dark == null) el.dataset.dark = el.textContent;
+      el.textContent = toLight ? el.dataset.light : el.dataset.dark;
+    });
+  }
+  // The light world's typeface (a Garamond, the type of old engraved books like Dore's Dante) is only
+  // fetched when someone crosses over: dark-only visits don't download it.
+  let serif = null;
+  function loadSerif(){
+    if(serif) return serif;
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap';
+    document.head.appendChild(l);
+    serif = new Promise(r=>{ l.onload = r; l.onerror = r; })
+      .then(()=> document.fonts ? Promise.all(['500 1em "Cormorant Garamond"','italic 500 1em "Cormorant Garamond"','600 1em "Cormorant Garamond"'].map(f=>document.fonts.load(f))) : 0)
+      .catch(()=>{});
+    return serif;
+  }
   function swap(toLight){
     top();
+    swapCopy(toLight);
     root.classList.toggle('light', toLight);
     setLabel();
     if(toLight){
@@ -343,6 +479,7 @@
   }
 
   async function toLight(){
+    const font = loadSerif();
     const v = veil('to-light');
     if(reduce) await play(v, [{opacity:0}, {opacity:1}], {duration:300});
     else {
@@ -351,6 +488,7 @@
       await play(v, [{transform:'translate(-50%,-50%) scale(0)', opacity:0}, {transform:'translate(-50%,-50%) scale(1.4)', opacity:1, offset:.45}, {transform:'translate(-50%,-50%) scale(1)', opacity:1}], {duration:800, easing:'ease-out'});
       await play(v, [{transform:'translate(-50%,-50%) scale(1)'}, {transform:`translate(-50%,-50%) scale(${cover})`}], {duration:950, easing:'cubic-bezier(.7,0,.84,0)'});
     }
+    await Promise.race([font, wait(1500)]);   // usually already here; never hold the white screen long
     swap(true);
     await wait(120);
     await play(v, [{opacity:1}, {opacity:0}], {duration: reduce ? 300 : 1500, easing:'ease-out'});
@@ -367,7 +505,8 @@
     v.remove();
   }
   btn.addEventListener('click', async ()=>{
-    if(busy) return; busy = true;
+    if(busy || document.getElementById('intro')) return;   // not while the title screen is still up
+    busy = true;
     try{ await (isLight() ? toDark() : toLight()); } finally { busy = false; }
   });
   setLabel();
