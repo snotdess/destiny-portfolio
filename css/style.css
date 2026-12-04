@@ -391,5 +391,3 @@ html.light{--font-display:"Cormorant Garamond",Garamond,"Times New Roman",serif}
 /* cards pass behind the hero copy: a soft halo of light keeps it readable */
 .light .hero .lead,.light .hero .role,.light .hero .eyebrow{text-shadow:0 0 3px #fffaf2,0 0 10px #fffaf2,0 0 22px rgba(255,250,242,.9)}
 @media (max-width:520px){.light .eyebrow{font-size:.8rem;letter-spacing:.12em}.light .eyebrow::before{width:18px}}
-.light-link{position:fixed;left:0;top:0;width:72px;height:72px;z-index:30;border-radius:50%;display:none}
-.light .light-link.on{display:block;cursor:pointer}

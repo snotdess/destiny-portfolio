@@ -227,16 +227,15 @@
     /* the work, set on the wheels: screenshots in ivory mats with a gilt edge, like small icons hung
        on the rings. Four on the outer ring, four on the next, offset so they never stack. They face
        the viewer as the wheels turn, and fold into the rings' beads as the wheels flatten. */
-    const KINRED = 'https://kinred.vercel.app', TALLY = 'https://tally-nine-eta.vercel.app';
     const CARD_DEFS = [
-      {ring:0, src:'images/projects/kinred-home.jpg', label:'Kinred · home', link:KINRED},
-      {ring:0, src:'images/projects/tally-today.jpg', label:'Tally · today', link:TALLY},
-      {ring:0, src:'images/galaxy/kvaratskhelia-title-frame.jpg', label:'Edit · Kvaratskhelia', crop:[0,.018,1,.982], link:'#work'},
-      {ring:0, src:'images/galaxy/capcut-halftone-flow.jpg', label:'Edit · halftone print', crop:[0,.134,1,.283], link:'#work'},
-      {ring:1, src:'images/galaxy/kinred-requests.jpg', label:'Kinred · live requests', link:KINRED},
-      {ring:1, src:'images/galaxy/tally-week.jpg', label:'Tally · this week', crop:[.14,.04,.715,.775], link:TALLY},
-      {ring:1, src:'images/galaxy/capcut-bellingham-flow.jpg', label:'Edit · Bellingham', crop:[0,.147,1,.285], link:'#work'},
-      {ring:1, src:'images/galaxy/tally-cover.jpg', label:'Tally · notebook', crop:[.347,.102,.307,.755], link:TALLY},
+      {ring:0, src:'images/projects/kinred-home.jpg', label:'Kinred · home'},
+      {ring:0, src:'images/projects/tally-today.jpg', label:'Tally · today'},
+      {ring:0, src:'images/galaxy/kvaratskhelia-title-frame.jpg', label:'Edit · Kvaratskhelia', crop:[0,.018,1,.982]},
+      {ring:0, src:'images/galaxy/capcut-halftone-flow.jpg', label:'Edit · halftone print', crop:[0,.134,1,.283]},
+      {ring:1, src:'images/galaxy/kinred-requests.jpg', label:'Kinred · live requests'},
+      {ring:1, src:'images/galaxy/tally-week.jpg', label:'Tally · this week', crop:[.14,.04,.715,.775]},
+      {ring:1, src:'images/galaxy/capcut-bellingham-flow.jpg', label:'Edit · Bellingham', crop:[0,.147,1,.285]},
+      {ring:1, src:'images/galaxy/tally-cover.jpg', label:'Tally · notebook', crop:[.347,.102,.307,.755]},
     ].filter((d, i) => density >= .6 || i % 4 !== 3);   // the lowest-power phones carry six
     const CW = density >= 1 ? 560 : 400;   // texture width, in pixels
     const cards = [];
@@ -282,20 +281,15 @@
     });
     const cardW = () => phone ? .34 : .36;   // in ring units (the outer ring's radius is 1)
 
-    // hover: a label follows the pointer, and a real link sits under it. Opening the project with a
-    // script (window.open) looks like a pop-up ad to ad blockers, which stop it; a link the visitor
-    // actually clicks is never blocked.
+    // hover: a small label names the card. The cards are for looking at only: clicking them goes nowhere
+    // (the projects themselves are in the Work section).
     const tip = document.createElement('div');
     tip.className = 'hud light-tip'; tip.setAttribute('aria-hidden', 'true');
     document.body.appendChild(tip);
-    const cardLink = document.createElement('a');
-    cardLink.className = 'light-link'; cardLink.tabIndex = -1;   // keyboard users have the same links in the Work section
-    document.body.appendChild(cardLink);
-    let overUI = false;   // pointer is on the page's own buttons/links: they win over the cards behind them
+    let overUI = false;   // pointer is on the page's own buttons/links: no label over those
     const UI = 'a,button,input,textarea,.game,.window,.lightbox';
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
     let hoverCard = null, ptrIn = false, px = 0, py = 0;
-    const cursorEl = document.querySelector('.cursor');
     function pickCard(){
       let hit = null;
       if(ptrIn && !overUI && running && scrollY < innerHeight*.6){
@@ -307,29 +301,17 @@
       if(hit !== hoverCard){
         hoverCard = hit;
         tip.textContent = hit ? hit.def.label : '';
-        if(hit){
-          const ext = hit.def.link[0] !== '#';
-          cardLink.href = hit.def.link;
-          if(ext){ cardLink.target = '_blank'; cardLink.rel = 'noopener noreferrer'; }
-          else { cardLink.removeAttribute('target'); cardLink.removeAttribute('rel'); }
-          cardLink.setAttribute('aria-label', hit.def.label);
-        }
-        cardLink.classList.toggle('on', !!hit);
         tip.style.transform = `translate(${px + 18}px,${py + 18}px)`;
         tip.classList.toggle('on', !!hit);
-        if(cursorEl) cursorEl.classList.toggle('big', !!hit);
       }
     }
     addEventListener('pointermove', e=>{
       ptrIn = e.pointerType === 'mouse';
       px = e.clientX; py = e.clientY;
-      cardLink.style.transform = `translate(${px - 36}px,${py - 36}px)`;
-      const under = document.elementsFromPoint ? document.elementsFromPoint(px, py).find(el => el !== cardLink) : e.target;
-      overUI = !!(under && under.closest && under.closest(UI));
+      overUI = !!(e.target && e.target.closest && e.target.closest(UI));
       ndc.set(px/innerWidth*2 - 1, -(py/innerHeight)*2 + 1);
       if(hoverCard) tip.style.transform = `translate(${px + 18}px,${py + 18}px)`;
     }, {passive:true});
-    cardLink.addEventListener('click', ()=>{ hoverCard = null; tip.classList.remove('on'); cardLink.classList.remove('on'); });
     const wp = new THREE.Vector3();
 
     /* sizing: the wheels fill most of the screen's short side */
@@ -427,7 +409,7 @@
         running = true; if(fresh) formT0 = -1; last = 0; smooth = scrollY;
         resize(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
       },
-      hide(){ running = false; cancelAnimationFrame(raf); hoverCard = null; tip.classList.remove('on'); cardLink.classList.remove('on'); },
+      hide(){ running = false; cancelAnimationFrame(raf); hoverCard = null; tip.classList.remove('on'); },
       get rung(){ return rung; }
     };
   }
